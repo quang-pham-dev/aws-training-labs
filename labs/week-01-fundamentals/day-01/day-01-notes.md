@@ -220,9 +220,9 @@ Answer these questions in `day-01.html` and aim for **at least 4/5**:
 
 | Artifact | Location | Acceptance criteria |
 |---|---|---|
-| Lesson notes | `week-01/day-01/day-01-notes.md` | Read all sections and check learning outcomes |
-| Interactive exercise | `week-01/day-01/day-01.html` | Score ≥ 4/5 and complete responsibility exercise |
-| Architecture diagram | `docs/architecture/erp-multi-az.drawio` | Two AZs, LB, API tasks, DB failover, private S3 |
+| Lesson notes | [day-01-notes.md](./day-01-notes.md) | Read all sections and check learning outcomes |
+| Interactive exercise | [day-01.html](./day-01.html) | Score ≥ 4/5 and complete responsibility exercise |
+| Architecture diagram | [Existing Day 01 reference](../../../docs/architecture/day01/erp-multi-az.drawio) | Two AZs, LB, API tasks, DB failover, private S3 |
 | Region ADR | `docs/adr/ADR-001-region-selection.md` | Proposed Singapore; latency/compliance/cost validation listed |
 
 ### ADR-001 starter
@@ -241,9 +241,9 @@ Training guardrail: No paid AWS resources deployed.
 
 ## Next lesson
 
-**Week 01 · Day 02 — AWS Account, MFA, IAM & AWS CLI (60 min).**
+**[Week 01 · Day 02 — AWS Account Security, Root Protection & MFA](../day-02/day-02-notes.md) (60 min).**
 
-Open `day-01.html` and select **Next Day** to see the next lesson preview. The actual Day 02 files will be created after Day 01 review.
+Read the available [Day 02 notes](../day-02/day-02-notes.md) and open the [Day 02 exercise](../day-02/day-02.html). Architecture practice remains learner-owned; existing diagrams are reference examples, and local exercise completion is not evidence of a live deployment.
 
 ## Official references
 

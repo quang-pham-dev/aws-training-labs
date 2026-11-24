@@ -123,7 +123,9 @@ Create a local file named `account-security-baseline.md` from the checklist belo
 
 ## Next lesson
 
-**Week 01 · Day 03 — IAM Users, Groups, Roles & Policies.**
+**[Week 01 · Day 03 — IAM Fundamentals: Users, Groups, Roles & Policies](../day-03/day-03-notes.md).** *(Planned; final path reserved.)*
+
+[Day 03 exercise](../day-03/day-03.html) *(Planned)* · [Week 01 overview](../README.md)
 
 ## Official references
 
