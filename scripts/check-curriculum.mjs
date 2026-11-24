@@ -149,7 +149,7 @@ function check() {
       ...[...navigation.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].map(m => [plain(m[2]), m[1]]),
     ];
     for (const [label, target] of labelledLinks) {
-      const day = label.match(/\bDay\s+(\d+)\b/i);
+      const day = label.match(/\bday(?:\s+|-)(\d+)\b/i);
       const destination = localTarget(path, target);
       const targetDay = destination?.match(/\/day-(\d+)(?:-notes\.md|\.html)$/);
       if (day && targetDay && Number(day[1]) !== Number(targetDay[1])) fail(`Lesson link day mismatch: ${path} → ${label} (${target})`);
@@ -159,10 +159,12 @@ function check() {
       if (destination !== null && (destination.startsWith('../') || !existsSync(resolve(root, destination)))) fail(`Broken local link: ${path} → ${target}`);
     }
     if (!/\/day-\d+\.html$/.test(path)) continue;
-    const constants = new Map([...text.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*(['"`])([^'"`\n]+)\2/g)].map(m => [m[1], m[3]]));
+    const constants = new Map([...text.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*(['"`])([^'"`\\\n]+)\2\s*(?=[,;])/g)].map(m => [m[1], m[3]]));
     const keys = new Set();
-    for (const match of text.matchAll(/localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*(?:(["'`])([^"'`\n]+)\1|([\w$]+))/g)) {
-      const key = match[2] ?? constants.get(match[3]);
+    for (const call of text.matchAll(/localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*/g)) {
+      // Accept the entire first argument, never just a literal/identifier prefix.
+      const argument = text.slice(call.index + call[0].length).match(/^(?:(["'`])([^"'`\\\n]+)\1|([\w$]+))\s*(?=[,)])/);
+      const key = argument && (argument[2] ?? constants.get(argument[3]));
       if (!key || key.includes('${')) fail(`Storage key must be a static literal or constant: ${path}`);
       else keys.add(key);
     }

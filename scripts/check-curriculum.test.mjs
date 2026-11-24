@@ -136,3 +136,28 @@ test('manifest cannot move a day to another week or break the cross-week next li
   assert.match(result.stdout, /Manifest Day 05 nextDayTarget/);
   assert.match(result.stdout, /Manifest Day 06 weekSlug/);
 });
+test('rejects a filename-labelled quiz link targeting another existing day', t => {
+  const { root, put, manifest, run } = fixture(t);
+  const path = 'docs/README.md';
+  put(path, readFileSync(join(root, path), 'utf8') + `\n  - Interactive Exercise: [day-03.html](../${manifest.days[1].htmlPath})\n`);
+  const result = run();
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /Lesson link day mismatch.*day-03\.html/);
+});
+for (const [variant, argument, declaration] of [
+  ['literal expressions', day => `'day${day}'.slice(0,0)+'shared'`, () => ''],
+  ['constant expressions', () => "KEY.slice(0,0)+'shared'", day => `const KEY='day${day}';`],
+  ['expression initializers', () => 'KEY', day => `const KEY='day${day}'.slice(0,0)+'shared';`],
+]) {
+  test(`rejects storage ${variant} instead of treating their prefixes as static keys`, t => {
+    const { put, manifest, run } = fixture(t);
+    for (const row of manifest.days.slice(0, 2)) {
+      put(row.htmlPath, `<title>${row.title}</title><script>${declaration(row.day)}localStorage.setItem(${argument(row.day)},'{}');</script>`);
+    }
+    const result = run();
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    for (const row of manifest.days.slice(0, 2)) {
+      assert.ok(result.stdout.includes(`Storage key must be a static literal or constant: ${row.htmlPath}`), result.stdout);
+    }
+  });
+}
