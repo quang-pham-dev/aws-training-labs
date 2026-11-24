@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing Alerts, AWS Budgets &amp; CIS Benchmark Audit</title>
+<style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head>
+<body><main class="wrap">
+<nav aria-label="Lesson navigation"><a href="../README.md">Week 01 overview</a> · <a href="day-05-notes.md">Full Day 05 notes</a> · <a href="../../week-02-networking/day-06/day-06-notes.md">Week 02 Day 06 — VPC fundamentals (planned) →</a></nav>
+<p class="eyebrow">AWS Training · Week 01 / Day 05 · 60 min</p>
+<h1>Billing Alerts, AWS Budgets &amp; CIS Benchmark Audit</h1>
+<p class="muted">Offline-ready synthetic practice. No AWS account, login, or live resources required.</p>
+<section class="card" aria-label="Lesson targets"><div class="grid"><div class="stat"><strong>0</strong> required AWS calls</div><div class="stat"><strong>4/5</strong> quiz target</div><div class="stat"><strong>Local</strong> evidence only</div></div></section>
+<section class="card"><h2>1. Access and operational concepts</h2><p>Billing visibility and workload permissions are separate. Budget notifications can track actual or forecast spend, but an email does not stop resources. Delayed data, excluded charges, and unavailable forecasts require human review.</p><p>Use a monthly target of 20 synthetic USD, actual 12, forecast 24. Actual 50% (10) is crossed; 80% (16) and 100% (20) are not. Forecast 100% is crossed only if a forecast is available. These are calculations, not sent alerts.</p></section>
+<section class="card"><h2>2. Local hands-on exercise</h2><p>Complete the local guardrail worksheet. Record a root-key finding, broad-admin review, and unknown evidence without enabling paid security services. Choose a benchmark version from the official mapping; this is not a full CIS assessment.</p><pre><code>Synthetic monthly target: 20 USD
+Actual: 12 USD; forecast: 24 USD
+Recipients: billing-owner@example.invalid + backup
+Live alert delivery: not tested; account state: unverified</code></pre><p><strong>Account and cost guardrail:</strong> keep data synthetic. Do not enter secrets, real account identifiers, or customer data. No cloud changes are authorized here. Before any separately approved live work, verify account/role/Region, current pricing, permissions, and cleanup ownership using the full notes. No cloud cleanup is needed for this required exercise.</p></section>
+<section class="card"><h2>3. Learning and architecture checklist</h2><p>Draw your own architecture using the detailed acceptance checklist in the notes. These checks record learning; they do not inspect an AWS account.</p><label class="check"><input type="checkbox" data-task="cost"> I calculated four threshold decisions.</label>
+<label class="check"><input type="checkbox" data-task="owners"> I assigned synthetic response and backup owners.</label>
+<label class="check"><input type="checkbox" data-task="evidence"> I kept unknown evidence unknown.</label>
+<label class="check"><input type="checkbox" data-task="drawing"> I drew my own delayed billing-to-response flow.</label>
+<label class="check"><input type="checkbox" data-task="safe"> I enabled no AWS services and incurred no cloud spend.</label><div class="progress" aria-hidden="true"><i id="progress"></i></div><p id="progressText" class="muted"></p><p id="storage" class="muted"></p></section>
+<section class="card"><h2>4. Knowledge check</h2><p>Answer all five questions. Review each explanation; target at least 4/5.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Definition of done and verification</h2><ul><li>Complete the synthetic evidence and learner-owned drawing specified in the full notes.</li><li>Score at least 4/5 and review explanations.</li><li>Reload to check saved progress, then reset to clear this day only.</li><li>Explain why local results do not prove live AWS permissions, deployment, billing, or compliance.</li></ul><p>Official references and local artifacts: <a href="account-cost-guardrails.md">Guardrail worksheet</a> · <a href="https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html">AWS Budgets guide</a> · <a href="https://docs.aws.amazon.com/securityhub/latest/userguide/cis-aws-foundations-benchmark.html">CIS version mappings</a>.</p><p>Check current AWS behavior, console labels, pricing, and benchmark versions before live use.</p><p><a href="day-05-notes.md">Full notes and key takeaways</a> · <a href="../../week-02-networking/day-06/day-06-notes.md">Next: Week 02 Day 06 — VPC fundamentals (planned)</a></p></section>
+<p class="footer">AWS Training · Week 01 Day 05 · Synthetic educational evidence only. No external scripts or network dependencies.</p>
+</main><script>
+(()=>{
+  const key="aws-training-week01-day05";
+  const quiz=[["With actual spend 12 and a target of 20, which actual thresholds are crossed?", ["50%, 80%, and 100%", "50% only", "None"], 1, "50% is 10, while 80% is 16 and 100% is 20. Only 10 has been reached."], ["What does a budget email guarantee?", ["A hard spending cap", "Immediate resource deletion", "A notification, not stopped spending"], 2, "A notification informs an owner. Delayed data and ongoing charges mean it is not a hard cap."], ["No forecast is available. How should its risk be recorded?", ["Unknown; do not infer safety", "Zero future spend", "All actual alerts disabled"], 0, "Missing forecast data is an evidence gap, not proof of zero cost or disabled actual notifications."], ["Does a completed local CIS-oriented checklist certify an account?", ["Yes, for all benchmark versions", "No; versioned procedures and live evidence are still needed", "Yes, if MFA is mentioned"], 1, "This limited synthetic review cannot establish benchmark compliance or verify live controls."], ["What is required to complete the zero-spend exercise?", ["Enable Security Hub and Config", "Create a CloudWatch billing alarm", "Review synthetic data and the local worksheet"], 2, "No live services or account changes are required. Enabling security and alert tooling can have costs and side effects."]];
+  const tasks=["cost", "owners", "evidence", "drawing", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>
