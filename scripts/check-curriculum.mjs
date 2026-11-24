@@ -159,7 +159,8 @@ function check() {
       if (destination !== null && (destination.startsWith('../') || !existsSync(resolve(root, destination)))) fail(`Broken local link: ${path} → ${target}`);
     }
     if (!/\/day-\d+\.html$/.test(path)) continue;
-    const constants = new Map([...text.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*(['"`])([^'"`\\\n]+)\2\s*(?=[,;])/g)].map(m => [m[1], m[3]]));
+    // A newline may end a declaration, but not before a continuing expression.
+    const constants = new Map([...text.matchAll(/\b(?:const|let|var)\s+(\w+)\s*=\s*(['"`])([^'"`\\\n]+)\2(?=\s*[,;]|[^\S\r\n]*[\r\n](?!\s*(?:[.(\[`+\-*/%<>=!&|^?:]|in\b|instanceof\b)))/g)].map(m => [m[1], m[3]]));
     const keys = new Set();
     for (const call of text.matchAll(/localStorage\s*\.\s*(?:getItem|setItem|removeItem)\s*\(\s*/g)) {
       // Accept the entire first argument, never just a literal/identifier prefix.

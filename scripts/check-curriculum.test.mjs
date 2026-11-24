@@ -161,3 +161,22 @@ for (const [variant, argument, declaration] of [
     }
   });
 }
+test('accepts directly declared string constants without semicolons', t => {
+  const { put, manifest, run } = fixture(t);
+  for (const row of manifest.days.slice(0, 2)) {
+    put(row.htmlPath, `<title>${row.title}</title><script>const KEY = 'day${row.day}'\nlocalStorage.setItem(KEY, '{}');</script>`);
+  }
+  const result = run();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /0 errors/);
+});
+for (const continuation of [".slice(0,0)+'shared'", "+'shared'", "['slice'](0,0)+'shared'"]) {
+  test(`rejects a multiline storage initializer continuing with ${continuation}`, t => {
+    const { put, manifest, run } = fixture(t);
+    const row = manifest.days[0];
+    put(row.htmlPath, `<title>${row.title}</title><script>const KEY = 'day3'\n${continuation};\nlocalStorage.setItem(KEY, '{}');</script>`);
+    const result = run();
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /Storage key must be a static literal or constant/);
+  });
+}
