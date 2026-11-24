@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Local synthetic reasoning fixture; not CloudFormation, IaC, raw flow logs, or live AWS evidence.",
+  "regionReference": "ap-southeast-1",
+  "vpcCidr": "10.20.0.0/16",
+  "natMode": "zonal public NAT per AZ (design only)",
+  "subnets": [
+    {
+      "name": "public-a",
+      "az": "A",
+      "cidr": "10.20.0.0/24",
+      "totalAddresses": 256,
+      "awsAssignableAddresses": 251,
+      "routeTable": "public"
+    },
+    {
+      "name": "public-b",
+      "az": "B",
+      "cidr": "10.20.1.0/24",
+      "totalAddresses": 256,
+      "awsAssignableAddresses": 251,
+      "routeTable": "public"
+    },
+    {
+      "name": "app-a",
+      "az": "A",
+      "cidr": "10.20.10.0/24",
+      "totalAddresses": 256,
+      "awsAssignableAddresses": 251,
+      "routeTable": "app-a"
+    },
+    {
+      "name": "app-b",
+      "az": "B",
+      "cidr": "10.20.11.0/24",
+      "totalAddresses": 256,
+      "awsAssignableAddresses": 251,
+      "routeTable": "app-b"
+    },
+    {
+      "name": "data-a",
+      "az": "A",
+      "cidr": "10.20.20.0/24",
+      "totalAddresses": 256,
+      "awsAssignableAddresses": 251,
+      "routeTable": "data"
+    },
+    {
+      "name": "data-b",
+      "az": "B",
+      "cidr": "10.20.21.0/24",
+      "totalAddresses": 256,
+      "awsAssignableAddresses": 251,
+      "routeTable": "data"
+    }
+  ],
+  "cidrChecks": [
+    {
+      "input": "10.20.10.64/26",
+      "first": "10.20.10.64",
+      "last": "10.20.10.127",
+      "assignableFirst": "10.20.10.68",
+      "assignableLast": "10.20.10.126",
+      "awsAssignableAddresses": 59
+    },
+    {
+      "input": "10.20.10.128/25",
+      "validAdditionalSubnet": false,
+      "reason": "Overlaps allocated app-a /24"
+    },
+    {
+      "input": "10.21.0.0/24",
+      "validAdditionalSubnet": false,
+      "reason": "Outside VPC"
+    },
+    {
+      "input": "10.20.10.65/26",
+      "validAdditionalSubnet": false,
+      "reason": "Host bits set; canonical network is 10.20.10.64/26"
+    }
+  ],
+  "routeTables": {
+    "public": [
+      {
+        "destination": "10.20.0.0/16",
+        "target": "local"
+      },
+      {
+        "destination": "0.0.0.0/0",
+        "target": "igw-training"
+      }
+    ],
+    "data": [
+      {
+        "destination": "10.20.0.0/16",
+        "target": "local"
+      }
+    ],
+    "app-a": [
+      {
+        "destination": "10.20.0.0/16",
+        "target": "local"
+      },
+      {
+        "destination": "0.0.0.0/0",
+        "target": "nat-a"
+      }
+    ],
+    "app-b": [
+      {
+        "destination": "10.20.0.0/16",
+        "target": "local"
+      },
+      {
+        "destination": "0.0.0.0/0",
+        "target": "nat-b"
+      }
+    ]
+  },
+  "routeChecks": [
+    {
+      "sourceSubnet": "app-a",
+      "destination": "198.51.100.20",
+      "expectedPrefix": "0.0.0.0/0",
+      "expectedTarget": "nat-a"
+    },
+    {
+      "sourceSubnet": "app-a",
+      "destination": "10.20.21.10",
+      "expectedPrefix": "10.20.0.0/16",
+      "expectedTarget": "local"
+    },
+    {
+      "sourceSubnet": "data-a",
+      "destination": "198.51.100.20",
+      "expectedPrefix": null,
+      "expectedTarget": null
+    },
+    {
+      "sourceSubnet": "public-a",
+      "destination": "203.0.113.10",
+      "expectedPrefix": "0.0.0.0/0",
+      "expectedTarget": "igw-training"
+    },
+    {
+      "sourceSubnet": "app-b",
+      "destination": "198.51.100.20",
+      "expectedPrefix": "0.0.0.0/0",
+      "expectedTarget": "nat-b"
+    }
+  ],
+  "securityGroups": {
+    "sg-edge": {
+      "inbound": [
+        {
+          "peer": "0.0.0.0/0",
+          "tcpPort": 443
+        }
+      ],
+      "outbound": [
+        {
+          "peer": "sg-app",
+          "tcpPort": 3000
+        }
+      ]
+    },
+    "sg-app": {
+      "inbound": [
+        {
+          "peer": "sg-edge",
+          "tcpPort": 3000
+        }
+      ],
+      "outbound": [
+        {
+          "peer": "sg-data",
+          "tcpPort": 5432
+        },
+        {
+          "peer": "0.0.0.0/0",
+          "tcpPort": 443
+        }
+      ]
+    },
+    "sg-data": {
+      "inbound": [
+        {
+          "peer": "sg-app",
+          "tcpPort": 5432
+        }
+      ],
+      "outbound": []
+    }
+  },
+  "securityChecks": [
+    {
+      "source": "sg-edge",
+      "destination": "sg-app",
+      "tcpPort": 3000,
+      "expectedAllowed": true
+    },
+    {
+      "source": "sg-app",
+      "destination": "sg-data",
+      "tcpPort": 5432,
+      "expectedAllowed": true
+    },
+    {
+      "source": "sg-edge",
+      "destination": "sg-data",
+      "tcpPort": 5432,
+      "expectedAllowed": false
+    },
+    {
+      "source": "internet",
+      "destination": "sg-app",
+      "tcpPort": 3000,
+      "expectedAllowed": false
+    }
+  ],
+  "appNacl": {
+    "scope": "App subnet boundary only; peer NACLs assumed permissive in isolated exercise",
+    "protocol": 6,
+    "inbound": [
+      {
+        "number": 100,
+        "peer": "10.20.0.0/23",
+        "ports": [
+          3000,
+          3000
+        ],
+        "action": "ALLOW"
+      },
+      {
+        "number": 110,
+        "peer": "0.0.0.0/0",
+        "ports": [
+          1024,
+          65535
+        ],
+        "action": "ALLOW"
+      }
+    ],
+    "outbound": [
+      {
+        "number": 100,
+        "peer": "10.20.20.0/23",
+        "ports": [
+          5432,
+          5432
+        ],
+        "action": "ALLOW"
+      },
+      {
+        "number": 110,
+        "peer": "0.0.0.0/0",
+        "ports": [
+          443,
+          443
+        ],
+        "action": "ALLOW"
+      },
+      {
+        "number": 120,
+        "peer": "10.20.0.0/23",
+        "ports": [
+          1024,
+          65535
+        ],
+        "action": "ALLOW"
+      }
+    ],
+    "unmatched": "DENY"
+  },
+  "naclChecks": [
+    {
+      "direction": "inbound",
+      "peer": "10.20.0.10",
+      "destinationPort": 3000,
+      "expectedRule": 100,
+      "expectedAction": "ALLOW"
+    },
+    {
+      "direction": "outbound",
+      "peer": "10.20.0.10",
+      "destinationPort": 50000,
+      "expectedRule": 120,
+      "expectedAction": "ALLOW"
+    },
+    {
+      "direction": "outbound",
+      "peer": "10.20.20.10",
+      "destinationPort": 5432,
+      "expectedRule": 100,
+      "expectedAction": "ALLOW"
+    },
+    {
+      "direction": "inbound",
+      "peer": "10.20.20.10",
+      "destinationPort": 50000,
+      "expectedRule": 110,
+      "expectedAction": "ALLOW"
+    }
+  ],
+  "flowLogFields": [
+    "id",
+    "interface",
+    "source",
+    "destination",
+    "sourcePort",
+    "destinationPort",
+    "protocol",
+    "action",
+    "logStatus"
+  ],
+  "flowLogs": [
+    {
+      "id": "flow-1",
+      "interface": "eni-app-a-synthetic",
+      "source": "10.20.0.10",
+      "destination": "10.20.10.10",
+      "sourcePort": 50000,
+      "destinationPort": 3000,
+      "protocol": 6,
+      "action": "ACCEPT",
+      "logStatus": "OK"
+    },
+    {
+      "id": "flow-2",
+      "interface": "eni-app-a-synthetic",
+      "source": "10.20.10.10",
+      "destination": "10.20.0.10",
+      "sourcePort": 3000,
+      "destinationPort": 50000,
+      "protocol": 6,
+      "action": "REJECT",
+      "logStatus": "OK"
+    },
+    {
+      "id": "flow-3",
+      "interface": "eni-data-a-synthetic",
+      "source": "10.20.10.10",
+      "destination": "10.20.20.10",
+      "sourcePort": 50000,
+      "destinationPort": 5432,
+      "protocol": 6,
+      "action": "ACCEPT",
+      "logStatus": "OK"
+    },
+    {
+      "id": "flow-4",
+      "interface": "eni-app-a-synthetic",
+      "source": null,
+      "destination": null,
+      "sourcePort": null,
+      "destinationPort": null,
+      "protocol": null,
+      "action": null,
+      "logStatus": "NODATA"
+    },
+    {
+      "id": "flow-5",
+      "interface": "eni-app-a-synthetic",
+      "source": null,
+      "destination": null,
+      "sourcePort": null,
+      "destinationPort": null,
+      "protocol": null,
+      "action": null,
+      "logStatus": "SKIPDATA"
+    }
+  ],
+  "flowFaultScenario": "flow-2 assumes app outbound NACL 120 removed; action alone cannot identify that cause.",
+  "failureChecks": [
+    {
+      "fault": "nat-a unavailable",
+      "expected": "App A external egress fails; app B retains independent nat-b path; local routes unchanged."
+    },
+    {
+      "fault": "AZ A unavailable",
+      "expected": "B placement survives; target health, capacity, database failover and client retries remain unverified."
+    },
+    {
+      "fault": "app outbound NACL 120 removed",
+      "expected": "App reply to edge destination port 50000 denied at app subnet boundary."
+    },
+    {
+      "fault": "data has no default route",
+      "expected": "External destinations have no route; app-to-data local path still exists subject to controls."
+    },
+    {
+      "fault": "ACCEPT with HTTP 500",
+      "expected": "Network acceptance does not prove application success; collect application evidence."
+    }
+  ],
+  "costWarnings": [
+    "Live NAT gateway hours, processing, public IPv4 and transfer may incur charges.",
+    "Live flow-log delivery/ingestion, retained storage and queries may incur charges."
+  ],
+  "cleanup": "No cloud resources created. Reset local quiz and remove only disposable local scratch work."
+}
