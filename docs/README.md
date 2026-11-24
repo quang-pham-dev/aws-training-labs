@@ -26,7 +26,8 @@ flowchart LR
   - 🏛️ Architecture: [Multi-AZ ERP Architecture Blueprint](./architecture/day01/erp-multi-az.drawio.svg)
   - ⚖️ Decision Record: [ADR-001: AWS Primary Region Selection](./adr/ADR-001-region-selection.md)
   - 🎮 Interactive Exercise: [day-01.html](../labs/week-01-fundamentals/day-01/day-01.html)
-- [ ] **Day 02: AWS Account Security, Root Protection & MFA** *(Planned)*
+- [x] **[Day 02: AWS Account Security, Root Protection & MFA](../labs/week-01-fundamentals/day-02/day-02-notes.md)**
+  - 🧪 Interactive Exercise: [day-02.html](../labs/week-01-fundamentals/day-02/day-02.html)
 - [ ] **Day 03: IAM Fundamentals: Users, Groups, Roles & Policies** *(Planned)*
 - [ ] **Day 04: AWS CLI v2 Setup & Least-Privilege Identity Management** *(Planned)*
 - [ ] **Day 05: Billing Alerts, AWS Budgets & CIS Benchmark Audit** *(Planned)*
