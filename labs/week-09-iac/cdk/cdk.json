@@ -1,0 +1,7 @@
+{
+  "app": "npx ts-node erp-network-stack.ts",
+  "context": {
+    "trainingReferenceRegion": "ap-southeast-1",
+    "requireExplicitDeployApproval": true
+  }
+}
