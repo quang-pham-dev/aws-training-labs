@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "description": "Local teaching data, not an AWS CreateTable request or measured workload.",
+  "relational": {
+    "invoices": [
+      {
+        "tenantId": "demo-a",
+        "invoiceId": "inv-101",
+        "status": "DRAFT",
+        "totalCents": 1000
+      }
+    ],
+    "lines": [
+      {
+        "tenantId": "demo-a",
+        "invoiceId": "inv-101",
+        "lineId": "001",
+        "amountCents": 1000
+      }
+    ],
+    "constraints": [
+      "Composite tenantId/invoiceId primary key",
+      "Lines reference the same tenantId/invoiceId",
+      "Positive integer cents; header total equals sum of lines inside one transaction"
+    ]
+  },
+  "recovery": {
+    "snapshotAt": "2026-01-01T09:00:00Z",
+    "latestRestorableTime": "2026-01-01T09:06:30Z",
+    "restoreTarget": "2026-01-01T09:06:00Z",
+    "transactions": [
+      {
+        "at": "2026-01-01T09:05:00Z",
+        "op": "approve"
+      },
+      {
+        "at": "2026-01-01T09:06:00Z",
+        "op": "addLine",
+        "lineId": "002",
+        "amountCents": 500
+      },
+      {
+        "at": "2026-01-01T09:07:00Z",
+        "op": "badDelete"
+      }
+    ]
+  },
+  "dynamo": {
+    "primaryKey": {
+      "partition": "PK",
+      "sort": "SK"
+    },
+    "gsi1": {
+      "partition": "GSI1PK",
+      "sort": "GSI1SK",
+      "projection": [
+        "status",
+        "totalCents"
+      ],
+      "purpose": "Sparse OPEN invoice summaries per tenant/month; eventual reads only"
+    },
+    "lsiDecision": "Omit: no required same-partition alternate sort. An LSI must be declared at table creation; do not add it for curiosity.",
+    "items": [
+      {
+        "PK": "TENANT#demo-a#INVOICE#inv-101",
+        "SK": "META",
+        "tenantId": "demo-a",
+        "invoiceId": "inv-101",
+        "status": "OPEN",
+        "version": 1,
+        "totalCents": 1500,
+        "GSI1PK": "TENANT#demo-a#OPEN#2026-01",
+        "GSI1SK": "2026-01-01#inv-101"
+      },
+      {
+        "PK": "TENANT#demo-a#INVOICE#inv-101",
+        "SK": "LINE#001",
+        "amountCents": 1000
+      },
+      {
+        "PK": "TENANT#demo-a#INVOICE#inv-101",
+        "SK": "LINE#002",
+        "amountCents": 500
+      },
+      {
+        "PK": "TENANT#demo-a#INVOICE#inv-102",
+        "SK": "META",
+        "tenantId": "demo-a",
+        "invoiceId": "inv-102",
+        "status": "PAID",
+        "version": 2,
+        "totalCents": 700
+      },
+      {
+        "PK": "TENANT#demo-b#INVOICE#inv-201",
+        "SK": "META",
+        "tenantId": "demo-b",
+        "invoiceId": "inv-201",
+        "status": "OPEN",
+        "version": 1,
+        "totalCents": 900,
+        "GSI1PK": "TENANT#demo-b#OPEN#2026-01",
+        "GSI1SK": "2026-01-02#inv-201"
+      }
+    ],
+    "accessPatterns": [
+      {
+        "id": "invoice-detail",
+        "operation": "Query",
+        "keyCondition": "PK = TENANT#<tenant>#INVOICE#<invoice>",
+        "expectedDemoA": [
+          "META",
+          "LINE#001",
+          "LINE#002"
+        ],
+        "consistency": "Base table strong read supported; multi-item snapshot isolation is not implied"
+      },
+      {
+        "id": "invoice-header",
+        "operation": "GetItem",
+        "keyCondition": "PK plus SK=META",
+        "expectedDemoA": [
+          "inv-101"
+        ],
+        "consistency": "Use base-table strong read when freshness matters"
+      },
+      {
+        "id": "open-month",
+        "operation": "Query GSI1",
+        "keyCondition": "GSI1PK = TENANT#<tenant>#OPEN#<month>",
+        "expectedDemoA": [
+          "inv-101"
+        ],
+        "consistency": "Eventual; verify base header before an authoritative decision"
+      }
+    ]
+  },
+  "capacity": {
+    "readItemBytes": 5120,
+    "readsPerSecond": 20,
+    "writeItemBytes": 1536,
+    "writesPerSecond": 10,
+    "indexEntryBytes": 512,
+    "assumptions": "Independent nontransactional GetItem reads and new writes each projecting one GSI entry; exclude retries/overhead/storage/other indexes. Not a price quote."
+  },
+  "cache": {
+    "keyExample": "[\"invoice:v1\",\"demo-a\",\"inv-101\"]",
+    "ttlMs": 1000,
+    "sourceOfTruth": "database",
+    "failurePolicy": "Cache failure bypasses to bounded database path; database failure remains failure",
+    "scope": "Single-process teaching seam, not Redis or distributed locking"
+  }
+}
