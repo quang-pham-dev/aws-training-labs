@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Decoupling with SQS: Standard vs. FIFO Queues</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<nav><a href="../README.md">← Week 06</a> · <a href="day-26-notes.md">Full notes</a></nav>
+<header><p class="eyebrow">AWS Training · Week 06 · Day 26</p><h1>Decoupling with SQS: Standard vs. FIFO Queues</h1><p>60 minutes · Synthetic local messaging practice · Quiz target 4/5</p></header>
+<section class="card"><h2>Outcomes and learning plan</h2><ul><li>Explain Standard queue duplicates and best-effort ordering versus FIFO message groups.</li><li>Trace receive, visibility expiry, redelivery and deletion with a current receipt.</li><li>Choose a group key without confusing transport deduplication with business idempotency.</li></ul><p>00–15 concepts; 15–35 practice; 35–45 your drawing; 45–55 verification; 55–60 quiz.</p></section>
+<section class="card"><h2>Concepts and trade-offs</h2><p>SQS buffers work so a producer and consumer can fail or scale independently. Standard queues provide at-least-once delivery and best-effort ordering: duplicates and out-of-order arrivals are application concerns. Receiving is not completing a task; delete only after the business effect commits. Long polling reduces empty receives; processing concurrency and queue age matter more than queue depth alone.</p><p>A receive temporarily hides a message. Visibility timeout is a processing lease, not a distributed lock or an exactly-once guarantee. A slow worker can overlap a redelivery; renew visibility within service limits when appropriate. Each receive has a receipt handle: use the current handle to delete. A timeout or failed delete after commit requires safe duplicate handling.</p><p>FIFO preserves ordering within a MessageGroupId; independent groups can progress concurrently. A batch may contain several messages of the same group, so the consumer must preserve sequence when processing that batch. Producer deduplication IDs suppress repeated sends within the five-minute deduplication interval; they do not atomically commit your database or prevent a failed consumer from receiving work again. Avoid claiming exactly-once business effects. Choose a group such as tenant+invoice when invoice-local sequence is needed; one global group can serialize the workload.</p><p>The fixture below is a deterministic, single-process queue sketch with one outstanding message per group in its separate FIFO sketch. It does not model SQS redundancy, duplicate delivery during a lease, batch receives, retention, network errors, quotas or FIFO send deduplication. Its stale-receipt rejection is a deliberately strict local contract, not a promise about every SQS DeleteMessage response.</p></section>
+<section class="card"><h2>Required local hands-on</h2><p>Run from repository root; Node.js &gt;=22.18 for Day 30, &gt;=18 for Days 26–29. No packages or services.</p><ol><li>Predict receives at clock 0, 9 and 10 with a 10-unit lease. Run the model and save receipt changes; reject the old receipt and delete with the new one.</li><li>Trace the FIFO group sketch: inv-101 revision 2 waits behind revision 1 while inv-202 progresses. Explain why processing a same-group batch in parallel can violate business ordering.</li><li>In a worksheet, pick Standard or FIFO for invoice rendering and ordered invoice revisions. Record visibility/renewal, concurrency and idempotency decisions; no real duration or service throughput is measured.</li></ol><details><summary>Complete executable local exercise</summary><pre><code>node &lt;&lt;&#x27;JS&#x27;
+const assert = require(&#x27;node:assert/strict&#x27;);
+let clock=0, serial=0;
+const queue=[{id:&#x27;evt-101&#x27;, invoiceId:&#x27;inv-101&#x27;, hiddenUntil:0, receipt:null}];
+function receive() {
+  const m=queue.find(m=&gt;m.hiddenUntil&lt;=clock);
+  if (!m) return null;
+  m.hiddenUntil=clock+10; m.receipt=&#x27;r-&#x27;+(++serial);
+  return {...m};
+}
+function remove(receipt) {
+  const i=queue.findIndex(m=&gt;m.receipt===receipt);
+  if(i&lt;0) throw Error(&#x27;stale receipt&#x27;);
+  queue.splice(i,1);
+}
+const first=receive(); clock=9; assert.equal(receive(),null);
+clock=10; const second=receive();
+assert.equal(second.id,first.id); assert.notEqual(second.receipt,first.receipt);
+assert.throws(()=&gt;remove(first.receipt),/stale receipt/);
+remove(second.receipt); assert.equal(queue.length,0);
+const fifo=[{id:&#x27;a1&#x27;,group:&#x27;inv-101&#x27;},{id:&#x27;a2&#x27;,group:&#x27;inv-101&#x27;},{id:&#x27;b1&#x27;,group:&#x27;inv-202&#x27;}];
+const busy=new Set();
+function take() {const i=fifo.findIndex(m=&gt;!busy.has(m.group)); if(i&lt;0)return null;
+ const [m]=fifo.splice(i,1); busy.add(m.group);return m;}
+const a=take(), b=take();
+assert.equal(a.id,&#x27;a1&#x27;); assert.equal(b.id,&#x27;b1&#x27;); assert.equal(take(),null);
+busy.delete(a.group);assert.equal(take().id,&#x27;a2&#x27;);
+console.log(&#x27;PASS visibility 0/9/10, changed receipt, stale delete rejected; FIFO a1,b1,a2&#x27;);
+JS</code></pre></details></section>
+<section class="card"><h2>Safety, cost and cleanup</h2><p>Required path: local-only, synthetic, zero cloud spend. Use an editor, browser and Node.js &gt;=22.18 for native TypeScript execution (Node &gt;=18 suffices for Days 26–29). No dependency installation, AWS account, credentials, SDK, database server or cloud resources are required. Run commands from repository root. ap-southeast-1 is a design reference only. Keep fixtures and worksheets synthetic. Architecture drawings are learner-owned.</p><p>Optional live SQS/SNS/EventBridge work is potentially billable and outside this procedure. Before separately authorized work, verify account/role identity, Region, least-privilege permissions, current service/target availability, pricing, quotas, budget, expiry and cleanup owner. SQS requests, SNS publications/deliveries, EventBridge events/targets, KMS, logs, transfer and optional networking can incur charges. Credits and budget alerts are not spend caps. No live commands are supplied or required.</p><p>Cleanup boundary: reset only this day&#x27;s quiz and discard your own scratch files; all local models are in-memory. For separately authorized live work, stop producers first, disable dedicated rules/subscriptions, drain or retain evidence as agreed, then remove only dedicated lab topics, subscriptions, queues/DLQs and event buses/rules/targets. Review archives/replays, logs, retained messages, keys and network dependencies separately for residual billing/retention. Preserve shared resources and business data; verify inventory and residual charges. This lesson executes no cleanup operation.</p></section>
+<section class="card"><h2>Learner-owned architecture exercise</h2><p>Draw this yourself; no completed diagram is supplied.</p><ul><li>Draw your producer, queue, two consumers and invoice store; mark receive, commit and delete.</li><li>Mark visibility expiry and a possible overlapping duplicate; place business deduplication at the store.</li><li>Add two FIFO groups with per-group sequence and independent progress.</li></ul></section>
+<section class="card"><h2>Learning checklist</h2><p id="storage" class="muted"></p><div class="progress"><i id="progress"></i></div><p id="progressText" role="status" aria-live="polite"></p><label class="check"><input type="checkbox" data-task="worksheet"> Save predictions and local worksheet</label><label class="check"><input type="checkbox" data-task="reasoning"> Explain failure and recovery boundaries</label><label class="check"><input type="checkbox" data-task="drawing"> Create your own architecture drawing</label><label class="check"><input type="checkbox" data-task="evidence"> Record output and limits of verification</label><label class="check"><input type="checkbox" data-task="safe"> State optional cost and cleanup ownership</label></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five questions; target at least 4/5. Explain corrections before marking the lesson done.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>Expected: PASS visibility 0/9/10, changed receipt, stale delete rejected; FIFO a1,b1,a2. The model makes no AWS call and verifies neither lease exclusivity nor managed-service ordering.</p><p>Save your worksheet, output and learner drawing; explain managed-service boundaries. Score 4/5, explain corrections, reload to verify persistence, and reset only this day. No local result proves AWS availability, durability, permissions, distributed correctness or current pricing.</p><p>Key takeaway: A queue delivery is permission to attempt work; a successful business commit and safe acknowledgement determine completion.</p><p>Official references: <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues.html">SQS Standard queues</a> · <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html">SQS visibility timeout</a> · <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-understanding-logic.html">FIFO delivery logic</a> · <a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html">FIFO exactly-once processing scope</a>. Revalidate current pricing, quotas, product-specific behavior and Region availability before live use.</p><p><a href="day-26-notes.md">Full notes</a> · <a href="../day-27/day-27-notes.md">Next: Day 27</a></p></section>
+<p class="footer">Week 06 Day 26 · Local synthetic evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week06-day26";
+  const quiz=[["What happens when a received message is not deleted before visibility expires?", ["It can be delivered again", "It becomes a permanent lock", "Its business effect is rolled back"], 0, "Design consumers for redelivery; visibility is not a transaction."], ["Which ordering does FIFO provide?", ["Global order across every independent group", "Order within each message group", "No group ordering"], 1, "Different groups can progress independently."], ["Which receipt should the consumer use for deletion?", ["Always the first receipt ever seen", "The invoice ID", "The current receive receipt handle"], 2, "Transport receipts are distinct from stable business IDs."], ["Does FIFO producer deduplication guarantee one database effect forever?", ["Yes, including every external API", "No; the consumer still needs idempotency", "Only when the quiz score is 5/5"], 1, "Transport deduplication has scope and a time window."], ["What does this local queue sketch prove?", ["SQS multi-AZ durability", "No duplicates during visibility", "Only the declared deterministic model behavior"], 2, "It is a teaching model, not a service emulator."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>
