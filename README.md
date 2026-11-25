@@ -17,9 +17,9 @@ A comprehensive hands-on repository designed to refresh, solidify, and master co
 
 The baseline curriculum requires **no AWS account, credentials, paid resources, or live deployment**. Use `ap-southeast-1` as a design reference only. Each artifact declares its own local tools; no shared build system is required to read notes or open quizzes.
 
-Day 01–02 materials are available; Day 03–50 remain planned. “Completed” in an index means materials are available, not proof of learner completion or deployed infrastructure. The [daily index](./docs/README.md) and [48-day manifest](./scripts/curriculum-manifest.json) reserve exact planned paths. Missing planned links are intentional until the corresponding lessons land.
+Day 01–50 materials are available. “Completed” in an index means materials are available, not proof of learner completion or deployed infrastructure. The [daily index](./docs/README.md) and [48-day manifest](./scripts/curriculum-manifest.json) enforce the exact week/day paths.
 
-Validate with `node scripts/check-curriculum.mjs` (optional repository-root argument); run checker regression tests with `node --test scripts/check-curriculum.test.mjs`. Before lesson creation the checker must fail for missing Day 03–50 notes/quizzes and planned index targets. After all curriculum tasks it must report zero errors.
+Validate with `node scripts/check-curriculum.mjs` (optional repository-root argument); run checker regression tests with `node --test scripts/check-curriculum.test.mjs`. The completed curriculum currently reports zero static integrity errors.
 
 ## 📁 Repository Structure
 
@@ -55,16 +55,16 @@ aws-training-labs/
 
 | Week | Focus Area | Key AWS Services | Deliverable | Status |
 |:---:|:---|:---|:---|:---:|
-| **[01](./labs/week-01-fundamentals/README.md)** | **AWS Fundamentals & Account Security** | IAM, MFA, AWS Organizations, Budgets, CLI | Local security/CIS review, CLI identity checklist, least-privilege policy examples. | 🟡 In Progress |
-| **[02](./labs/week-02-networking/README.md)** | **Networking & Multi-AZ Architecture** | VPC, Subnets, IGW, NAT GW, Security Groups, NACLs | Multi-AZ VPC network baseline for multi-tier apps (Web/App/DB). | ⚪ Planned |
-| **[03](./labs/week-03-s3/README.md)** | **Storage Services** | S3, Presigned URLs, Lifecycle Rules, KMS | NestJS service for S3 upload, secure download, streaming, and encryption. | ⚪ Planned |
-| **[04](./labs/week-04-lambda/README.md)** | **Compute & Serverless** | EC2, Lambda, API Gateway, ALB | Serverless REST API in TypeScript (Lambda + API Gateway, cold start tuned). | ⚪ Planned |
-| **[05](./labs/week-05-database/README.md)** | **Databases (SQL & NoSQL)** | DynamoDB, RDS (PostgreSQL/MySQL), Backup | Resilient data layer: RDS Multi-AZ + DynamoDB single-table design. | ⚪ Planned |
-| **[06](./labs/week-06-messaging/README.md)** | **Event-Driven Architecture** | SQS, SNS, EventBridge, DLQ | Asynchronous background worker system with idempotency, retries & DLQ. | ⚪ Planned |
-| **[07](./labs/week-07-observability/README.md)** | **Observability & Auditing** | CloudWatch, CloudTrail, X-Ray | Centralized structured logs, custom metrics, tracing & incident alert alarms. | ⚪ Planned |
-| **[08](./labs/week-08-containers/README.md)** | **Containers & CI/CD** | Docker, ECR, ECS (Fargate), GitHub Actions | Local container build/test and CI examples; optional ECR push/ECS deployment. | ⚪ Planned |
-| **[09](./labs/week-09-iac/README.md)** | **Infrastructure as Code (IaC)** | AWS CDK (TypeScript) / Terraform | Multi-environment reproducible infrastructure defined in code. | ⚪ Planned |
-| **[10](./labs/week-10-capstone/README.md)** | **Production Architecture & Capstone** | Well-Architected, High Availability, DR | Learner-drawn capstone architecture, ADRs, threat model and cost model. | ⚪ Planned |
+| **[01](./labs/week-01-fundamentals/README.md)** | **AWS Fundamentals & Account Security** | IAM, MFA, AWS Organizations, Budgets, CLI | Local security/CIS review, CLI identity checklist, least-privilege policy examples. | ✅ Complete |
+| **[02](./labs/week-02-networking/README.md)** | **Networking & Multi-AZ Architecture** | VPC, Subnets, IGW, NAT GW, Security Groups, NACLs | Multi-AZ VPC network baseline for multi-tier apps (Web/App/DB). | ✅ Complete |
+| **[03](./labs/week-03-s3/README.md)** | **Storage Services** | S3, Presigned URLs, Lifecycle Rules, KMS | NestJS service for S3 upload, secure download, streaming, and encryption. | ✅ Complete |
+| **[04](./labs/week-04-lambda/README.md)** | **Compute & Serverless** | EC2, Lambda, API Gateway, ALB | Serverless REST API in TypeScript (Lambda + API Gateway, cold start tuned). | ✅ Complete |
+| **[05](./labs/week-05-database/README.md)** | **Databases (SQL & NoSQL)** | DynamoDB, RDS (PostgreSQL/MySQL), Backup | Resilient data layer: RDS Multi-AZ + DynamoDB single-table design. | ✅ Complete |
+| **[06](./labs/week-06-messaging/README.md)** | **Event-Driven Architecture** | SQS, SNS, EventBridge, DLQ | Asynchronous background worker system with idempotency, retries & DLQ. | ✅ Complete |
+| **[07](./labs/week-07-observability/README.md)** | **Observability & Auditing** | CloudWatch, CloudTrail, X-Ray | Centralized structured logs, custom metrics, tracing & incident alert alarms. | ✅ Complete |
+| **[08](./labs/week-08-containers/README.md)** | **Containers & CI/CD** | Docker, ECR, ECS (Fargate), GitHub Actions | Local container build/test and CI examples; optional ECR push/ECS deployment. | ✅ Complete |
+| **[09](./labs/week-09-iac/README.md)** | **Infrastructure as Code (IaC)** | AWS CDK (TypeScript) / Terraform | Multi-environment reproducible infrastructure defined in code. | ✅ Complete |
+| **[10](./labs/week-10-capstone/README.md)** | **Production Architecture & Capstone** | Well-Architected, High Availability, DR | Learner-drawn capstone architecture, ADRs, threat model and cost model. | ✅ Complete |
 
 ---
 
