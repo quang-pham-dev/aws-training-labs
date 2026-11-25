@@ -1,0 +1,192 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "region": "ap-southeast-1",
+  "description": "Teaching model only: not CloudTrail records, OTLP payloads or a CloudWatch import. Times and identities are synthetic.",
+  "logs": [
+    {
+      "timestamp": "2026-11-24T10:00:01Z",
+      "service": "invoice-api",
+      "environment": "lab",
+      "level": "INFO",
+      "event": "request.completed",
+      "requestId": "req-a",
+      "traceId": "11111111111111111111111111111111",
+      "status": 200,
+      "durationMs": 100
+    },
+    {
+      "timestamp": "2026-11-24T10:00:11Z",
+      "service": "invoice-api",
+      "environment": "lab",
+      "level": "ERROR",
+      "event": "request.completed",
+      "requestId": "req-b",
+      "traceId": "22222222222222222222222222222222",
+      "status": 503,
+      "durationMs": 900
+    },
+    {
+      "timestamp": "2026-11-24T10:00:21Z",
+      "service": "invoice-api",
+      "environment": "lab",
+      "level": "ERROR",
+      "event": "request.completed",
+      "requestId": "req-c",
+      "traceId": "33333333333333333333333333333333",
+      "status": 500,
+      "durationMs": 600
+    },
+    {
+      "timestamp": "2026-11-24T10:01:01Z",
+      "service": "invoice-api",
+      "environment": "lab",
+      "level": "INFO",
+      "event": "request.completed",
+      "requestId": "req-d",
+      "traceId": "44444444444444444444444444444444",
+      "status": 200,
+      "durationMs": 120
+    },
+    {
+      "timestamp": "2026-11-24T10:01:11Z",
+      "service": "invoice-api",
+      "environment": "lab",
+      "level": "INFO",
+      "event": "request.completed",
+      "requestId": "req-e",
+      "traceId": "55555555555555555555555555555555",
+      "status": 200,
+      "durationMs": 80
+    },
+    {
+      "timestamp": "2026-11-24T10:01:21Z",
+      "service": "invoice-api",
+      "environment": "lab",
+      "level": "INFO",
+      "event": "request.completed",
+      "requestId": "req-f",
+      "traceId": "66666666666666666666666666666666",
+      "status": 200,
+      "durationMs": 100
+    }
+  ],
+  "metricPolicy": {
+    "periodSeconds": 60,
+    "errorRateThresholdPercent": 50,
+    "minimumRequests": 3,
+    "evaluationPeriods": 1,
+    "datapointsToAlarm": 1,
+    "missingData": "INSUFFICIENT_DATA",
+    "dimensions": [
+      "service",
+      "environment"
+    ]
+  },
+  "metricWindows": [
+    {
+      "minute": "10:00",
+      "requests": 3,
+      "errors": 2,
+      "heartbeat": true
+    },
+    {
+      "minute": "10:01",
+      "requests": 3,
+      "errors": 0,
+      "heartbeat": true
+    },
+    {
+      "minute": "10:02",
+      "requests": null,
+      "errors": null,
+      "heartbeat": false
+    }
+  ],
+  "auditEvents": [
+    {
+      "eventId": "audit-a",
+      "eventTime": "2026-11-24T09:59:00Z",
+      "eventSource": "logs.amazonaws.com",
+      "eventName": "PutRetentionPolicy",
+      "eventCategory": "Management",
+      "awsRegion": "ap-southeast-1",
+      "actor": "role/lab-operator",
+      "resource": "lab-log-group",
+      "changeTicket": "TRAIN-31",
+      "outcome": "Success"
+    },
+    {
+      "eventId": "audit-b",
+      "eventTime": "2026-11-24T10:00:05Z",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "eventName": "StopLogging",
+      "eventCategory": "Management",
+      "awsRegion": "ap-southeast-1",
+      "actor": "role/unexpected-lab-actor",
+      "resource": "lab-trail",
+      "changeTicket": null,
+      "outcome": "AccessDenied"
+    },
+    {
+      "eventId": "audit-c",
+      "eventTime": "2026-11-24T10:00:06Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "GetObject",
+      "eventCategory": "Data",
+      "awsRegion": "ap-southeast-1",
+      "actor": "role/lab-reader",
+      "resource": "synthetic-invoice",
+      "changeTicket": null,
+      "outcome": "Success"
+    }
+  ],
+  "spans": [
+    {
+      "traceId": "22222222222222222222222222222222",
+      "spanId": "0000000000000001",
+      "parentSpanId": null,
+      "service": "invoice-api",
+      "name": "POST /invoices",
+      "startMs": 0,
+      "endMs": 900,
+      "status": "ERROR"
+    },
+    {
+      "traceId": "22222222222222222222222222222222",
+      "spanId": "0000000000000002",
+      "parentSpanId": "0000000000000001",
+      "service": "invoice-db-client",
+      "name": "db.query",
+      "startMs": 100,
+      "endMs": 850,
+      "status": "ERROR"
+    }
+  ],
+  "alertEvents": [
+    {
+      "incidentId": "inc-demo",
+      "state": "ALARM",
+      "channel": "email",
+      "delivery": "pending-confirmation"
+    },
+    {
+      "incidentId": "inc-demo",
+      "state": "ALARM",
+      "channel": "slack",
+      "delivery": "failed"
+    },
+    {
+      "incidentId": "inc-demo",
+      "state": "ALARM",
+      "channel": "slack",
+      "delivery": "delivered"
+    },
+    {
+      "incidentId": "inc-demo",
+      "state": "OK",
+      "channel": "slack",
+      "delivery": "delivered"
+    }
+  ]
+}

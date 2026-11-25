@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Centralized Structured Logging with CloudWatch Logs Insights</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<nav><a href="../README.md">← Week 07</a> · <a href="day-31-notes.md">Full notes</a></nav>
+<header><p class="eyebrow">AWS Training · Week 07 · Day 31</p><h1>Centralized Structured Logging with CloudWatch Logs Insights</h1><p>60 minutes · Local synthetic observability · Quiz target 4/5</p></header>
+<section class="card"><h2>Outcomes and learning plan</h2><ul><li>Design structured request logs with correlation and redaction boundaries.</li><li>Query synthetic errors locally and translate the intent into Logs Insights QL.</li><li>Distinguish application logs from metrics, traces and audit history.</li></ul><p>00–15 concepts; 15–35 hands-on; 35–45 your drawing; 45–55 verification; 55–60 quiz.</p></section>
+<section class="card"><h2>Concepts and trade-offs</h2><p>Logs record discrete events with context; metrics summarize numeric measurements over time; traces connect spans across a request; audit history records actor/API activity. One signal cannot replace all four. Use stable field names, UTC timestamps, service/environment, level, event, requestId and traceId. Correlation IDs aid investigation but are not authorization or business idempotency keys. One request-completion record per request keeps denominators clear; retries or duplicate ingestion can distort counts.</p><p>Choose a structured JSON log contract, redact before emission, control access and set retention by data purpose. Free text is harder to aggregate; unlimited retention and noisy debug logs increase exposure and cost. Query a narrow time range and only relevant groups. Dashboard Insights refreshes run more queries. The local filter below uses JavaScript over the complete fixture, not the CloudWatch engine or ingestion pipeline.</p></section>
+<section class="card"><h2>Required local hands-on</h2><p>Node.js ≥18, repository root; no dependencies or credentials. Read the <a href="../examples/observability-fixtures.json">synthetic fixture</a>.</p><ol><li>Inspect the fixture schema and predict total completions, 5xx failures and failed request IDs before running the command.</li><li>Run the filter and aggregation. Correlate req-b to its traceId; explain why the log alone cannot prove the database caused the incident.</li><li>Write a redaction/retention worksheet with allowed fields, excluded sensitive fields, access owner and retention rationale. Translate the filter into the reference query; do not submit it to AWS.</li></ol><details><summary>Complete executable local exercise</summary><pre><code>node &lt;&lt;&#x27;JS&#x27;
+const fs=require(&#x27;node:fs&#x27;),assert=require(&#x27;node:assert/strict&#x27;);
+const f=JSON.parse(fs.readFileSync(&#x27;labs/week-07-observability/examples/observability-fixtures.json&#x27;,&#x27;utf8&#x27;));
+assert.equal(f.synthetic,true);
+const rows=f.logs.filter(x=&gt;x.service===&#x27;invoice-api&#x27; &amp;&amp; x.event===&#x27;request.completed&#x27;);
+const errors=rows.filter(x=&gt;x.status&gt;=500);
+assert.equal(rows.length,6);assert.deepEqual(errors.map(x=&gt;x.requestId),[&#x27;req-b&#x27;,&#x27;req-c&#x27;]);
+assert.equal(errors.reduce((n,x)=&gt;n+x.durationMs,0)/errors.length,750);
+assert.equal(errors[0].traceId,f.spans[0].traceId);
+assert.ok(rows.every(x=&gt;Number.isFinite(Date.parse(x.timestamp))));
+assert.ok(rows.every(x=&gt;!(&#x27;authorization&#x27; in x) &amp;&amp; !(&#x27;password&#x27; in x)));
+console.log(&#x27;PASS logs: 6 completions, 2 errors, mean error latency 750ms, req-b trace linked&#x27;);
+JS</code></pre></details><p>For Day 31's reference Logs Insights query, see the full notes; it is an optional syntax example only.</p></section>
+<section class="card"><h2>Safety, cost and cleanup</h2><p>Required path: local-only, synthetic, zero cloud spend. Use an editor, browser and Node.js &gt;=18, running commands from repository root. No account, credentials, SDK, package installation, live resource or external notification is required. The fixture is a teaching model, not a service API payload. ap-southeast-1 is a design reference. Never log authorization headers, passwords, presigned URLs, real invoices, email addresses or Slack webhooks; redact at the source and restrict telemetry access.</p><p>Optional live CloudWatch, CloudTrail, X-Ray and Slack/email integrations are potentially billable and outside the required procedure. Before separately authorized live work verify account/role identity, Region, least-privilege permissions, current availability, pricing/quotas, budget, expiry and cleanup owner. CloudWatch ingestion, retention, Insights bytes scanned, dashboard refresh queries, custom metric cardinality and alarms can cost money. CloudTrail trail/data-event/Lake ingestion, queries, storage, S3/KMS and X-Ray recording/retrieval plus collector compute/networking can cost money. SNS email delivery and Slack integration dependencies can incur charges even if a connector has no additional fee; revalidate provider plans and current prices. Budget alerts and credits are not spend caps. No live commands or notification sends are supplied.</p><p>Cleanup boundary: reset only this day&#x27;s quiz and discard your own local scratch evidence when no longer needed. For separately authorized live work stop telemetry emitters and test alert actions first; remove only dedicated lab dashboards, alarms, metric filters, log groups and exporters/collectors. Remove dedicated SNS subscriptions/topics and chat configurations; revoke any dedicated webhook through its owner without exposing it. Inventory residual custom metrics, logs, trace retention, S3 objects/versions, KMS keys and compute/network costs. CloudTrail trails, Lake stores and audit retention are security records: preserve required evidence, obtain the audit owner&#x27;s retention decision and remove only authorized dedicated lab resources; never disable shared governance trails. Deleting a dashboard does not remove its logs, metrics or alerts. Verify residual inventory/charges; this lesson performs no cloud cleanup.</p></section>
+<section class="card"><h2>Learner-owned architecture exercise</h2><p>Draw this yourself; no completed diagram is supplied.</p><ul><li>Draw ERP request emitters, a redaction boundary and centralized log storage.</li><li>Mark request/trace correlation, access roles, retention and query scope; label all cloud components as proposed.</li><li>Show how an operator pivots from error logs to a trace without putting request IDs into metric dimensions.</li></ul></section>
+<section class="card"><h2>Learning checklist</h2><p id="storage" class="muted"></p><div class="progress"><i id="progress"></i></div><p id="progressText" role="status" aria-live="polite"></p><label class="check"><input type="checkbox" data-task="worksheet"> Save predictions and local worksheet</label><label class="check"><input type="checkbox" data-task="reasoning"> Explain failure and coverage limits</label><label class="check"><input type="checkbox" data-task="drawing"> Create your own architecture drawing</label><label class="check"><input type="checkbox" data-task="evidence"> Record output and verification limits</label><label class="check"><input type="checkbox" data-task="safe"> State optional cost and cleanup ownership</label></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five; target 4/5. Explain corrections before marking done.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>Expected: PASS logs: 6 completions, 2 errors, mean error latency 750ms, req-b trace linked. Save predictions, command output and the limits of each assertion in a synthetic worksheet. These checks validate local fixture logic only: no CloudWatch engine, metric ingestion/evaluator, CloudTrail coverage/integrity, OTLP exporter, X-Ray sampling/backend, SNS delivery or Slack/email integration was exercised. No local result proves live permissions, availability, compliance, current pricing or production readiness.</p><p>Run node scripts/check-curriculum.mjs for static curriculum checks. Later unfinished days can keep the global check red; retain the exact next link.</p><p>Complete the assertions, save a synthetic worksheet and your own drawing; score 4/5, explain corrections, reload and reset only this day. State the optional live boundaries.</p><p>Key takeaway: Structured logs provide searchable event context; stable contracts, redaction and bounded queries make that context usable.</p><p>Official references: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL_QuerySyntax.html">Logs Insights QL</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html">CloudWatch Logs data protection</a>. Revalidate current prices, quotas, Region availability, console labels and support timelines.</p><p><a href="day-31-notes.md">Full notes</a> · <a href="../day-32/day-32-notes.md">Next: Day 32</a></p></section><p class="footer">Week 07 Day 31 · Local synthetic evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week07-day31";
+  const quiz=[["Which signal records individual request context?", ["Structured logs", "Aggregate metrics only", "An email delivery receipt"], 0, "Logs retain event details; metrics summarize measurements."], ["How many fixture completions failed with 5xx?", ["Six", "Two", "Zero"], 1, "req-b and req-c are the two failed completions."], ["Which field helps pivot to a distributed trace?", ["A password", "A metric unit", "traceId"], 2, "Trace correlation connects logs and spans without carrying secrets."], ["What bounds Insights query cost?", ["Narrow groups/time range and refresh frequency", "Unlimited automatic refresh", "Logging every request body"], 0, "Scanned data and repeated queries can incur cost."], ["What does the local filter verify?", ["Live ingestion and IAM", "Fixture logic only", "CloudTrail retention"], 1, "JavaScript over JSON is not a CloudWatch engine test."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>

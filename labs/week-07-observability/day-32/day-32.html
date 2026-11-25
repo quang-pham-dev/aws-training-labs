@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Custom Metrics, Metric Filters &amp; Composite Alarms</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<nav><a href="../README.md">← Week 07</a> · <a href="day-32-notes.md">Full notes</a></nav>
+<header><p class="eyebrow">AWS Training · Week 07 · Day 32</p><h1>Custom Metrics, Metric Filters &amp; Composite Alarms</h1><p>60 minutes · Local synthetic observability · Quiz target 4/5</p></header>
+<section class="card"><h2>Outcomes and learning plan</h2><ul><li>Define metric units, dimensions, periods and a valid request denominator.</li><li>Model error-rate and volume child alarms plus a composite rule.</li><li>Distinguish missing telemetry from zero errors and notification delivery.</li></ul><p>00–15 concepts; 15–35 hands-on; 35–45 your drawing; 45–55 verification; 55–60 quiz.</p></section>
+<section class="card"><h2>Concepts and trade-offs</h2><p>A custom metric is a numeric time series identified by namespace/name and dimensions, with a unit and timestamp. Prefer bounded dimensions such as service/environment; requestId, traceId and customer IDs explode cardinality and cost. A metric filter transforms matching incoming logs into measurements; it is not a historical Insights query and does not backfill old logs. For this contract { $.event = &quot;request.completed&quot; &amp;&amp; $.status &gt;= 500 } emits Count=1 per matching event. A separate request counter is required for the denominator; use the same population and period. Do not add both application and filter counters for the same completion.</p><p>Choose 60-second periods, Sum counts, errorRate=100*errors/requests, error alarm &gt;50%, volume alarm requests&gt;=3, 1 of 1 evaluation periods and a composite ALARM(ErrorRateHigh) AND ALARM(EnoughTraffic). A composite evaluates child alarm states, not raw metrics. These illustrative thresholds are deliberately noisy and not production SLOs; production choices need traffic baselines, M-of-N windows, sustained symptoms and response owners.</p><p>The local model maps absent counts to INSUFFICIENT_DATA, not zero. These are worksheet outcomes, not actual composite state transitions: if children are INSUFFICIENT_DATA, an ALARM-only boolean expression can evaluate false while a separate missing-telemetry alert must still fire. Configure that independent path; do not rely on the composite to detect no data. A separate heartbeat signal detects telemetry loss; CloudWatch missing-data settings and metric emission defaults must be configured deliberately. With dimensional metric filters, do not assume a default zero value will fill quiet periods. Adding a minimum-volume gate can mask real low-volume failures, so document that trade-off. Alarm state changes and successful notification delivery are separate observations.</p></section>
+<section class="card"><h2>Required local hands-on</h2><p>Node.js ≥18, repository root; no dependencies or credentials. Read the <a href="../examples/observability-fixtures.json">synthetic fixture</a>.</p><ol><li>Derive each minute of request/error counts from logs and compare them with metricWindows. Predict ALARM, OK and missing-data behavior.</li><li>Execute the state model, then change thresholds privately to see the low-volume trade-off. The script is not the CloudWatch alarm evaluator.</li><li>Write a metric contract: namespace ERP/Lab, Requests/Errors Count, dimensions service/environment, error rate Percent, period/statistic, missing-data policy, evaluation windows and alert owner.</li></ol><details><summary>Complete executable local exercise</summary><pre><code>node &lt;&lt;&#x27;JS&#x27;
+const fs=require(&#x27;node:fs&#x27;),assert=require(&#x27;node:assert/strict&#x27;);
+const f=JSON.parse(fs.readFileSync(&#x27;labs/week-07-observability/examples/observability-fixtures.json&#x27;,&#x27;utf8&#x27;));
+assert.equal(f.synthetic,true);
+const states=f.metricWindows.map(w=&gt;{
+ const missing=w.requests===null || w.errors===null;
+ if(missing)return &#x27;INSUFFICIENT_DATA&#x27;;
+ const rate=w.requests&gt;0?100*w.errors/w.requests:0;
+ const error=rate&gt;f.metricPolicy.errorRateThresholdPercent;
+ const volume=w.requests&gt;=f.metricPolicy.minimumRequests;
+ return error &amp;&amp; volume?&#x27;ALARM&#x27;:&#x27;OK&#x27;;
+});
+assert.deepEqual(states,[&#x27;ALARM&#x27;,&#x27;OK&#x27;,&#x27;INSUFFICIENT_DATA&#x27;]);
+for(const w of f.metricWindows.filter(w=&gt;w.requests!==null)) {
+ const rows=f.logs.filter(x=&gt;x.timestamp.slice(11,16)===w.minute);
+ assert.equal(rows.length,w.requests);assert.equal(rows.filter(x=&gt;x.status&gt;=500).length,w.errors);
+}
+assert.equal(f.metricWindows[2].heartbeat,false);
+console.log(&#x27;PASS metrics: ALARM, OK, INSUFFICIENT_DATA; first-minute errors 2/3; heartbeat missing&#x27;);
+JS</code></pre></details></section>
+<section class="card"><h2>Safety, cost and cleanup</h2><p>Required path: local-only, synthetic, zero cloud spend. Use an editor, browser and Node.js &gt;=18, running commands from repository root. No account, credentials, SDK, package installation, live resource or external notification is required. The fixture is a teaching model, not a service API payload. ap-southeast-1 is a design reference. Never log authorization headers, passwords, presigned URLs, real invoices, email addresses or Slack webhooks; redact at the source and restrict telemetry access.</p><p>Optional live CloudWatch, CloudTrail, X-Ray and Slack/email integrations are potentially billable and outside the required procedure. Before separately authorized live work verify account/role identity, Region, least-privilege permissions, current availability, pricing/quotas, budget, expiry and cleanup owner. CloudWatch ingestion, retention, Insights bytes scanned, dashboard refresh queries, custom metric cardinality and alarms can cost money. CloudTrail trail/data-event/Lake ingestion, queries, storage, S3/KMS and X-Ray recording/retrieval plus collector compute/networking can cost money. SNS email delivery and Slack integration dependencies can incur charges even if a connector has no additional fee; revalidate provider plans and current prices. Budget alerts and credits are not spend caps. No live commands or notification sends are supplied.</p><p>Cleanup boundary: reset only this day&#x27;s quiz and discard your own local scratch evidence when no longer needed. For separately authorized live work stop telemetry emitters and test alert actions first; remove only dedicated lab dashboards, alarms, metric filters, log groups and exporters/collectors. Remove dedicated SNS subscriptions/topics and chat configurations; revoke any dedicated webhook through its owner without exposing it. Inventory residual custom metrics, logs, trace retention, S3 objects/versions, KMS keys and compute/network costs. CloudTrail trails, Lake stores and audit retention are security records: preserve required evidence, obtain the audit owner&#x27;s retention decision and remove only authorized dedicated lab resources; never disable shared governance trails. Deleting a dashboard does not remove its logs, metrics or alerts. Verify residual inventory/charges; this lesson performs no cloud cleanup.</p></section>
+<section class="card"><h2>Learner-owned architecture exercise</h2><p>Draw this yourself; no completed diagram is supplied.</p><ul><li>Draw separate request/error counters, metric filters and their low-cardinality dimensions.</li><li>Draw both child alarms, composite gate and a separate heartbeat/no-data investigation path.</li><li>Add the notification boundary and explain minimum-volume suppression versus missed low-volume incidents.</li></ul></section>
+<section class="card"><h2>Learning checklist</h2><p id="storage" class="muted"></p><div class="progress"><i id="progress"></i></div><p id="progressText" role="status" aria-live="polite"></p><label class="check"><input type="checkbox" data-task="worksheet"> Save predictions and local worksheet</label><label class="check"><input type="checkbox" data-task="reasoning"> Explain failure and coverage limits</label><label class="check"><input type="checkbox" data-task="drawing"> Create your own architecture drawing</label><label class="check"><input type="checkbox" data-task="evidence"> Record output and verification limits</label><label class="check"><input type="checkbox" data-task="safe"> State optional cost and cleanup ownership</label></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five; target 4/5. Explain corrections before marking done.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>Expected: PASS metrics: ALARM, OK, INSUFFICIENT_DATA; first-minute errors 2/3; heartbeat missing. Save predictions, command output and the limits of each assertion in a synthetic worksheet. These checks validate local fixture logic only: no CloudWatch engine, metric ingestion/evaluator, CloudTrail coverage/integrity, OTLP exporter, X-Ray sampling/backend, SNS delivery or Slack/email integration was exercised. No local result proves live permissions, availability, compliance, current pricing or production readiness.</p><p>Run node scripts/check-curriculum.mjs for static curriculum checks. Later unfinished days can keep the global check red; retain the exact next link.</p><p>Complete the assertions, save a synthetic worksheet and your own drawing; score 4/5, explain corrections, reload and reset only this day. State the optional live boundaries.</p><p>Key takeaway: A useful alarm needs a sound denominator, explicit missing-data behavior and a response; composite logic alone does not ensure delivery.</p><p>Official references: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/MonitoringLogData.html">Metric filters</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/FilterAndPatternSyntaxForMetricFilters.html">Metric filter pattern syntax</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Create_Composite_Alarm.html">Composite alarms</a> · <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html">Missing data and evaluation</a>. Revalidate current prices, quotas, Region availability, console labels and support timelines.</p><p><a href="day-32-notes.md">Full notes</a> · <a href="../day-33/day-33-notes.md">Next: Day 33</a></p></section><p class="footer">Week 07 Day 32 · Local synthetic evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week07-day32";
+  const quiz=[["Which dimension choice bounds cardinality?", ["requestId", "service and environment", "Every invoice ID"], 1, "Request and business IDs belong in logs/traces, not unbounded metric dimensions."], ["What is the first-minute error fraction?", ["2/3", "2/6", "0/3"], 0, "Both numerator and denominator must use the same 60-second population."], ["What does a composite alarm evaluate?", ["Raw request bodies", "SNS delivery receipts", "Child alarm states"], 2, "The boolean rule combines alarm states."], ["The 10:02 window has no samples. What can you conclude?", ["Zero failures are proven", "Telemetry is missing; investigate heartbeat", "The service is healthy"], 1, "Absence of measurements is not a measured zero."], ["Does creating a log metric filter process all old logs?", ["No; filters operate on incoming events", "Yes, all retained history", "Only after email confirmation"], 0, "Use historical queries separately; do not expect metric filter backfill."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>
