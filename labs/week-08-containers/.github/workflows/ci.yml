@@ -1,0 +1,34 @@
+name: local-first-ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  ENABLE_CLOUD_DEPLOY: 'false'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate repository lessons
+        run: node scripts/check-curriculum.mjs
+      - name: Build local image only
+        run: docker build -f labs/week-08-containers/docker/Dockerfile.nestjs -t aws-training-labs:native .
+
+  publish-and-deploy:
+    if: ${{ env.ENABLE_CLOUD_DEPLOY == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Explicit cloud deployment gate
+        run: echo 'Cloud push/deploy is disabled by default; configure OIDC, account, region, approvals, cleanup and current cost controls before enabling.'

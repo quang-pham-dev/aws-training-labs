@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RDS Automated Backups, Snapshots &amp; Point-in-Time Recovery (PITR)</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<nav><a href="../README.md">← Week 05</a> · <a href="day-22-notes.md">Full notes</a></nav>
+<header><p class="eyebrow">AWS Training · Week 05 · Day 22</p><h1>RDS Automated Backups, Snapshots &amp; Point-in-Time Recovery (PITR)</h1><p>60 minutes · Local-only synthetic database practice · Quiz target 4/5</p></header>
+<section class="card"><h2>Outcomes and learning plan</h2><ul><li>Choose snapshot versus PITR for a stated recovery objective.</li><li>Replay a synthetic log to a safe pre-error point without modifying the source.</li><li>Plan validation, cutover and residual-backup cleanup.</li></ul><p>00–15 concepts; 15–35 local exercise; 35–45 your drawing; 45–55 verification; 55–60 quiz.</p></section>
+<section class="card"><h2>Concepts and trade-offs</h2><p>Automated backups combine retained snapshots and transaction logs for recovery within the available window. Manual snapshots preserve a chosen checkpoint and have their own retention/cleanup ownership. Neither a read replica nor a standby is a historical backup: unwanted changes can propagate. Recovery objectives should state acceptable data loss (RPO) and time to restore service (RTO).</p><p>For a DB instance, PITR creates a new instance and endpoint rather than rewinding the source. Choose a time within earliest/latest restorable bounds and before the unwanted transaction. The latest restorable time can trail current time. A manual snapshot restores its checkpoint; it does not by itself supply arbitrary later points. This lesson uses fixed timestamps, not an AWS recovery guarantee.</p><p>Validate restored data, permissions, network isolation, engine parameters and application compatibility before cutover. Reconcile legitimate transactions after the chosen point, avoid dual writers, and preserve the source for investigation under retention policy. Include provisioning, data initialization, validation and endpoint cutover in RTO; a successful restore API response is insufficient.</p></section>
+<section class="card"><h2>Required local hands-on</h2><p>Read the <a href="../examples/erp-access-patterns.json">synthetic ERP fixture</a>. Its relational snapshot, replay and DynamoDB view are separate teaching stages. Run from repository root with Node.js ≥18; no packages or services.</p><ol><li>Use the JSON snapshot at 09:00 UTC, approval at 09:05, atomic line+total update at 09:06 and bad delete at 09:07. Confirm restoreTarget 09:06 is within the synthetic latestRestorableTime of 09:06:30.</li><li>Run the replay below. Compare the untouched original snapshot, simulated corrupted current source and isolated restored copy. State why copying the final source into a replica cannot recover the deleted invoice.</li><li>Write a restore runbook: detect/freeze affected writes, pick target, restore into isolated destination, check invoice/line totals and tenant scope, reconcile later good operations, approve cutover with a single writer, monitor and retain evidence.</li><li>Assume detection at 09:10, target 09:06 and service restored at 09:25. Record the 4-minute rollback gap (not all four minutes necessarily contain good writes), 15-minute detection-to-service interval and 18-minute incident-to-service interval. Compare these to an explicit business RPO/RTO; the arithmetic is not a measured AWS SLA.</li></ol><details><summary>Executable local exercise (also in full notes)</summary><pre><code>node &lt;&lt;&#x27;JS&#x27;
+const assert = require(&#x27;node:assert/strict&#x27;);
+const fs = require(&#x27;node:fs&#x27;);
+const f = JSON.parse(fs.readFileSync(&#x27;labs/week-05-database/examples/erp-access-patterns.json&#x27;));
+const replay = target =&gt; {
+  assert.ok(target &gt;= f.recovery.snapshotAt &amp;&amp; target &lt;= f.recovery.latestRestorableTime);
+  return apply(target);
+};
+function apply(target) {
+  let invoice = structuredClone(f.relational.invoices[0]);
+  const lines = structuredClone(f.relational.lines);
+  for (const tx of f.recovery.transactions.filter(t =&gt; t.at &lt;= target)) {
+    if (tx.op === &#x27;approve&#x27;) invoice.status = &#x27;APPROVED&#x27;;
+    if (tx.op === &#x27;addLine&#x27;) {
+      lines.push({tenantId: invoice.tenantId, invoiceId: invoice.invoiceId,
+        lineId: tx.lineId, amountCents: tx.amountCents});
+      invoice.totalCents += tx.amountCents; // one synthetic atomic operation
+    }
+    if (tx.op === &#x27;badDelete&#x27;) { invoice = null; lines.length = 0; }
+  }
+  if (invoice) assert.equal(invoice.totalCents, lines.reduce((n,l) =&gt; n+l.amountCents,0));
+  return {invoice, lines};
+}
+const restored = replay(f.recovery.restoreTarget);
+const current = apply(&#x27;2026-01-01T09:10:00Z&#x27;);
+assert.equal(current.invoice, null);
+assert.equal(restored.invoice.totalCents, 1500);
+assert.equal(restored.invoice.status, &#x27;APPROVED&#x27;);
+assert.equal(restored.lines.length, 2);
+assert.equal(f.relational.invoices[0].totalCents, 1000);
+assert.throws(() =&gt; replay(&#x27;2026-01-01T09:08:00Z&#x27;));
+console.log({snapshotTotal: f.relational.invoices[0].totalCents,
+  current: current.invoice, restoredTotal: restored.invoice.totalCents,
+  restoredStatus: restored.invoice.status, lines: restored.lines.length});
+JS</code></pre></details></section>
+<section class="card"><h2>Safety, cost and cleanup</h2><p>Required path: local-only, synthetic, zero cloud spend. Use an editor, browser and Node.js &gt;=18; no packages, database server, Docker, AWS account, credentials, SDK or live resources are needed. Run commands from repository root. ap-southeast-1 is a design reference only. Keep worksheets synthetic and private. Architecture drawings are learner-owned.</p><p>Optional live RDS/DynamoDB/ElastiCache work is potentially billable and outside this procedure. Before separately authorized live work, verify account/role identity, Region, least-privilege permissions, current engine/service availability, pricing, quotas, budget, lab expiry and cleanup owner. Credits, free allowances and budget alerts are not spend caps. RDS instances, Multi-AZ/read replicas, storage/IOPS, retained snapshots/backups and transfer can cost money; restores create additional billable instances. DynamoDB requests/provisioned capacity, indexes, storage, backups/PITR and optional global tables incur costs. ElastiCache nodes or serverless capacity, snapshots and transfer can incur costs; NAT, logs and monitoring may add charges. No live commands are required or supplied.</p><p>Cleanup boundary: local work needs only quiz reset and disposal of your own scratch files. For separately authorized live work, stop lab traffic and review dependencies; remove only dedicated lab RDS instances including restored copies/read replicas, DynamoDB tables and ElastiCache caches/replication groups. Review final/manual snapshots, retained automated backups, DynamoDB backups/exports, cache snapshots, logs and dedicated network resources separately for retention and residual billing. Stopping RDS is not permanent cleanup and storage can still be charged. Preserve shared data, networks, keys and backups; retain any required recovery evidence before approved deletion. Verify the resource inventory and residual charges. This lesson executes no cleanup operation.</p></section>
+<section class="card"><h2>Learner-owned architecture and evidence</h2><p>Draw your own architecture; no diagram is supplied.</p><ul><li>Draw the source, snapshot/log history and a separate restored destination yourself.</li><li>Mark the bad transaction, selected restore point, validation gate and single-writer cutover.</li><li>Annotate snapshot retention, potential good-write reconciliation and cleanup owner.</li></ul>
+<label class="check"><input type="checkbox" data-task="worksheet"> I completed this day's local exercise.</label><label class="check"><input type="checkbox" data-task="reasoning"> I explained this day's database or cache trade-off.</label><label class="check"><input type="checkbox" data-task="drawing"> I drew my own architecture from the checklist.</label><label class="check"><input type="checkbox" data-task="evidence"> I separated local evidence from live behavior.</label><label class="check"><input type="checkbox" data-task="safe"> I created no AWS resources and incurred no cloud spend.</label>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div><p id="progressText" class="muted"></p><p id="storage" class="muted"></p></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five questions. Target at least 4/5 and review every explanation.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>Expected: snapshot total 1000/DRAFT; current source null after the bad delete; restored total 1500/APPROVED with two lines. Assertions reject an invalid target and verify the original snapshot is unchanged. This is JSON replay, not SQL recovery or measured RDS PITR.</p><p>Save your worksheet, predictions, observed output and learner drawing. Score at least 4/5 and explain corrections. Reload to check persistence; reset only this day. No local result proves live AWS behavior, distributed correctness or current pricing.</p><p>Key takeaway: Prove recovery with data invariants and cutover evidence, not just backup existence.</p><p>Official references: <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html">RDS backup overview</a> · <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html">Restoring a DB instance to a specified time</a> · <a href="https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_RestoreFromSnapshot.html">Restoring from a snapshot</a>. Revalidate current pricing, quotas, engine/deployment capabilities and Region availability before live use.</p><p><a href="day-22-notes.md">Full notes and commands</a> · <a href="../day-23/day-23-notes.md">Next: Day 23</a></p></section>
+<p class="footer">Week 05 Day 22 · Synthetic local learning evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week05-day22";
+  const quiz=[["What does RDS DB-instance PITR create?", ["A separate restored instance/endpoint", "An in-place rewind of every client", "A free read cache"], 0, "Validate the restored destination before controlled cutover."], ["Can a standalone manual snapshot recover any later second?", ["Yes with no logs", "No; it restores its checkpoint", "Only when a quiz passes"], 1, "PITR requires retained recovery history, not just one snapshot."], ["Which synthetic target is safe here?", ["09:08 beyond latest restorable time", "09:07 after the bad delete", "09:06 before the bad delete and within bounds"], 2, "Select a restorable point before the unwanted operation."], ["What should be verified before cutover?", ["Only that the new instance exists", "Data invariants, tenant scope, settings and single-writer routing", "Only the browser score"], 1, "Recovery includes validation and application behavior."], ["What can remain billable after source deletion?", ["Nothing ever", "Only localStorage", "Retained snapshots/backups and restored copies"], 2, "Cleanup must inventory retained recovery resources separately."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>

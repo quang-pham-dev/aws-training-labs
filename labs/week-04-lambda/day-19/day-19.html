@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>API Gateway (HTTP vs REST API) Integration with Lambda</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<div class="top"><a href="../README.md">← Week 04</a><a href="day-19-notes.md">Full notes</a></div>
+<header><p class="eyebrow">AWS Training · Week 04 · Day 19</p><h1>API Gateway (HTTP vs REST API) Integration with Lambda</h1><p>60 minutes · Local-only compute and serverless practice · Quiz target 4/5</p></header>
+<section class="card"><h2>Outcomes and learning plan</h2><ul><li>Select HTTP versus REST API from required capabilities.</li><li>Recognize v2 event and explicit proxy response contracts.</li><li>Test malformed requests and response mapping locally.</li></ul><p>00–15 concepts; 15–35 local exercise; 35–45 your architecture drawing; 45–55 verification; 55–60 quiz.</p></section>
+<section class="card"><h2>Concepts and trade-offs</h2><p>HTTP APIs offer a smaller feature surface and are generally priced lower; REST APIs support additional API-management capabilities. Compare concrete requirements such as private API endpoints, request validation, usage plans/per-client throttling, caching and WAF support against current documentation. An API key is not user authentication. Authorization, CORS, throttling and integration permissions need explicit design in either product.</p><p>HTTP API Lambda integrations support payload versions 1.0 and 2.0; REST API proxy events use a different shape. Select and pin a contract rather than reading `httpMethod` from a v2 event. In v2, method is under requestContext.http.method and rawPath differs from mapped paths. Multi-value/cookie behavior also differs. The shared example deliberately accepts a tiny plain-text JSON v2 subset, rejects base64, and returns explicit statusCode/headers/body/isBase64Encoded. It is not a complete API Gateway type definition or production HTTP adapter.</p><p>A rejected request can be an application 400 while a thrown/malformed integration response can become a gateway failure. Integration invocation permission and execution-role access to downstream services are separate grants. The local example performs no authentication and must not be exposed as a public production endpoint. Real auth, trusted tenant context, input byte limits, CORS, request IDs, observability and failure mapping need separate runtime integration.</p></section>
+<section class="card"><h2>Required local hands-on</h2><p>Use synthetic data and the <a href="../examples/local-handler.ts">local TypeScript handler</a>. Commands and expected results are in <a href="day-19-notes.md">this day's notes</a>; Node.js ≥22.18 runs the example with no dependencies.</p><p>1. Build a capability table: simple invoice API without advanced management needs; partner API requiring usage plans and request validation; internal API requiring a private endpoint. Propose HTTP or REST and verify each requirement against the official comparison. Record cost drivers without prices.</p><p>2. Import `createLocalEnvironment` and `syntheticRequest` in local scratch code. Call `.handler(syntheticRequest())`: expect 200, application/json, a string body containing totalCents 1500, and isBase64Encoded false. This is an in-process event test; no HTTP listener is started.</p><p>3. Change body to `{` → 400; rawPath to `/other` → 404; method to GET → 405; body to more than 4096 characters → 413; version to 1.0 or isBase64Encoded to true → 400. Explain that the cap is a training character limit, not AWS payload quota or byte protection.</p><p>4. Draft a REST-v1-to-domain mapping worksheet: httpMethod/path vs v2 method/rawPath; multi-value fields/cookies; error responses. Do not pass a v1 event into the v2 seam and assume compatibility.</p><p>5. Draw an authorization review table separating caller authentication, API-to-Lambda invoke permission and Lambda-to-dependency execution role. Neither the local success nor a correct quiz grants any of them.</p></section>
+<section class="card"><h2>Safety, cost and cleanup</h2><p>Required path: local-only, synthetic, zero cloud spend. No AWS account, credentials, SDK, login, dependency installation or live resources are required. Use an editor, browser and Node.js &gt;=22.18 for the TypeScript exercises. ap-southeast-1 is a design reference only. Do not enter secrets, real account IDs or customer data. Architecture drawings are learner-owned.</p><p>Optional live EC2/Lambda/API Gateway work is potentially billable and outside the required procedure. EC2 compute, EBS volumes/snapshots, public IPv4, transfer and any load balancer/NAT can incur charges. Lambda requests, duration, provisioned concurrency and logs can incur charges; API Gateway requests, transfer and optional REST caching have separate costs. Credits/free allowances and budget alerts do not guarantee zero spend. Before separately authorized live work, verify account/role identity, Region, least-privilege permissions, current service/runtime availability, quotas, pricing, budget, expiry and cleanup owner. Never put private keys or credentials in user data or notes.</p><p>Cleanup boundary: local work needs only quiz reset and removal of your disposable scratch files. For any separately authorized live variant, stop traffic/event sources and provisioned concurrency; remove only dedicated API stages/routes/integrations/custom-domain mappings and Lambda versions/aliases/functions after dependency review. Terminate only approved lab instances; stopping EC2 does not remove EBS or IPv4 charges. Review retained volumes, snapshots, addresses, log groups and dedicated IAM resources individually; preserve shared data/roles and verify residual billing. No cleanup command is executed by this lesson.</p></section>
+<section class="card"><h2>Learner-owned architecture and evidence</h2><p>Draw your own architecture; no diagram is supplied.</p><ul><li>Draw caller, authorizer boundary, route, Lambda adapter and service yourself.</li><li>Pin payload version and response serialization; distinguish gateway and application errors.</li><li>Label invoke permission, execution role, CORS and request validation owners.</li></ul>
+<label class="check"><input type="checkbox" data-task="worksheet"> I completed this day's local exercise.</label><label class="check"><input type="checkbox" data-task="reasoning"> I explained this day's compute or integration trade-off.</label><label class="check"><input type="checkbox" data-task="drawing"> I drew my own architecture from the checklist.</label><label class="check"><input type="checkbox" data-task="evidence"> I separated local evidence from live behavior.</label><label class="check"><input type="checkbox" data-task="safe"> I created no AWS resources and incurred no cloud spend.</label>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div><p id="progressText" class="muted"></p><p id="storage" class="muted"></p></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five questions. Target at least 4/5 and review every explanation.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>Record each status and parse response.body as JSON. Verify format and route/method failures; the common smoke covers success, malformed JSON, 404 and 405, while your scratch calls cover the other cases. No real HTTP, API Gateway mapping, authorization, CORS or permission behavior is verified.</p><p>Complete your local worksheet, learner drawing and quiz; reload to check persistence, then reset this day only. Local checks do not prove deployment, current pricing, IAM, API Gateway, Lambda scaling or Nest runtime wiring.</p><p>Key takeaway: Choose API capabilities before a product. Versioned transport mapping and explicit responses keep business logic portable.</p><p>Official references: <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-vs-rest.html">HTTP versus REST API</a> · <a href="https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html">HTTP API Lambda payload/response</a> · <a href="https://aws.amazon.com/api-gateway/pricing/">API Gateway pricing</a>. Revalidate current pricing, quotas, API capabilities and Region availability before live use.</p><p><a href="day-19-notes.md">Full notes and commands</a> · <a href="../day-20/day-20-notes.md">Next: Day 20</a></p></section>
+<p class="footer">Week 04 Day 19 · Synthetic local learning evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week04-day19";
+  const quiz=[["Which requirement favors REST API in the documented comparison?", ["A private API endpoint", "Any JSON response", "A local quiz"], 0, "Private API endpoints are a REST capability; revalidate the current feature table."], ["Where is the method in an HTTP API v2 event?", ["httpMethod only", "requestContext.http.method", "body.method always"], 1, "Pin the payload version; v1 and v2 are not interchangeable."], ["The explicit proxy body should be what?", ["A JavaScript service instance", "An unawaited Promise", "A serialized string"], 2, "The example serializes its JSON response body explicitly."], ["Is an API key sufficient user authentication?", ["Yes", "No", "Only for invoices"], 1, "Usage keys and identity authorization are different concerns."], ["A local 200 response proves which permission?", ["None; cloud invoke and execution grants are untested", "All IAM access", "CORS access"], 0, "In-process request tests bypass API Gateway and IAM."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>

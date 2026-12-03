@@ -1,0 +1,18 @@
+# Local teaching artifact: production-shaped multi-stage NestJS image.
+FROM node:20-bookworm-slim AS build
+WORKDIR /app
+COPY package*.json ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install --ignore-scripts; fi
+COPY . .
+RUN if [ -f tsconfig.json ]; then npm run build; else mkdir -p dist && printf '%s\n' 'local training placeholder' > dist/index.js; fi
+
+FROM node:20-bookworm-slim AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+RUN groupadd --system app && useradd --system --gid app app
+COPY --from=build /app/package*.json ./
+RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev --ignore-scripts; fi
+COPY --from=build /app/dist ./dist
+USER app
+EXPOSE 3000
+CMD ["node", "dist/main.js"]

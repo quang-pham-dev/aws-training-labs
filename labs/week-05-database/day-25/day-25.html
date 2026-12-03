@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database Caching with Amazon ElastiCache (Redis)</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<nav><a href="../README.md">← Week 05</a> · <a href="day-25-notes.md">Full notes</a></nav>
+<header><p class="eyebrow">AWS Training · Week 05 · Day 25</p><h1>Database Caching with Amazon ElastiCache (Redis)</h1><p>60 minutes · Local-only synthetic database practice · Quiz target 4/5</p></header>
+<section class="card"><h2>Outcomes and learning plan</h2><ul><li>Implement cache-aside through injected local cache/database boundaries.</li><li>Verify TTL, invalidation, concurrent misses and cache-outage fallback.</li><li>State distributed races, overload controls and authoritative-read limits.</li></ul><p>00–15 concepts; 15–35 local exercise; 35–45 your drawing; 45–55 verification; 55–60 quiz.</p></section>
+<section class="card"><h2>Concepts and trade-offs</h2><p>Redis-compatible caching can reduce repeat reads; ElastiCache offers managed engine/deployment choices that must be checked for the target Region. Keep the database authoritative. Cache-aside reads cache first, loads the database on miss, then caches a copy. Keys include tenant, entity and schema version. TTL bounds ordinary staleness but is not an authorization or correctness guarantee; use the writer for financial decisions.</p><p>After a successful database commit, invalidate the relevant cache key. A failed DB write must not populate new cache state. Invalidation can fail or race a prior read that later fills stale data. The local generation counter below prevents that refill in one process only. Production needs a deliberate cross-process invalidation/version strategy, outbox/retry reconciliation when required and a stated stale-read budget.</p><p>Concurrent misses can stampede the database. Single-flight coalesces same-key loads in one process; TTL jitter and bounded refresh can spread expiry, while distributed locks need ownership, expiry and failure handling. Per-process coalescing does not coalesce across replicas. Cache get/set failures should fall back within a latency budget; DB failures must remain visible and must not be cached as successful data. Add circuit breaking, bounded connection pools/load concurrency, timeouts, load shedding and metrics so a cache outage cannot overwhelm the source.</p><p>The injected Map is disposable and bounded only by this tiny fixture; it is not Redis, a network client, an eviction policy or an ElastiCache failover test. Production ports need memory/key limits, serialization, timeouts, TLS/access control and observability. The local seam does not perform authentication and callers must derive the tenant from trusted context.</p></section>
+<section class="card"><h2>Required local hands-on</h2><p>Read the <a href="../examples/erp-access-patterns.json">synthetic ERP fixture</a>. Its relational snapshot, replay and DynamoDB view are separate teaching stages. Run from repository root with Node.js ≥18; no packages or services.</p><ol><li>Run the executable local cache seam. Trace first miss, repeat hit and TTL expiry using an injected clock; no real sleep or service is needed. Record database-call counts rather than inferring cache hits from timing.</li><li>Compare three simultaneous same-key misses with one load. Verify different tenant keys return distinct data. After a committed DB update, invalidate; the next read must return the new total. Explain why invalidation occurs after commit.</li><li>Toggle cache outage: read and population errors must still allow a healthy source read. Toggle source failure on a cold key: the call rejects, no success is cached, and a subsequent healthy call succeeds. A warm stale cache must not be used to authorize payments.</li><li>Exercise invalidation during an in-flight load as included below: the old reader may receive its earlier snapshot, but that stale result must not refill the cache. State that only a single process is covered. Write a distributed invalidation/outbox and DB-overload failure plan in your worksheet.</li></ol><details><summary>Executable local exercise (also in full notes)</summary><pre><code>node &lt;&lt;&#x27;JS&#x27;
+const assert = require(&#x27;node:assert/strict&#x27;);
+function createReader({cache, load, now, ttlMs}) {
+  const flights = new Map(), generations = new Map();
+  const keyOf = (tenant, id) =&gt; JSON.stringify([&#x27;invoice:v1&#x27;,tenant,id]);
+  async function read(tenant,id) {
+    const key = keyOf(tenant,id);
+    try {
+      const hit = await cache.get(key);
+      if (hit &amp;&amp; hit.generation === (generations.get(key)||0) &amp;&amp; hit.expiresAt &gt; now()) return structuredClone(hit.value);
+    } catch { /* unavailable cache: use source */ }
+    if (!flights.has(key)) {
+      const generation = generations.get(key) || 0;
+      const pending = (async () =&gt; {
+        const value = await load(tenant,id); // source errors propagate
+        if ((generations.get(key)||0) === generation) {
+          try { await cache.set(key,{value: structuredClone(value), generation, expiresAt: now()+ttlMs}); }
+          catch { /* cache population must not fail a healthy read */ }
+        }
+        return value;
+      })();
+      flights.set(key,pending);
+    }
+    const pending = flights.get(key);
+    try { return structuredClone(await pending); }
+    finally { if (flights.get(key) === pending) flights.delete(key); }
+  }
+  async function invalidate(tenant,id) {
+    const key = keyOf(tenant,id);
+    generations.set(key,(generations.get(key)||0)+1);
+    // A new post-commit read must not join the old load.
+    flights.delete(key);
+    try { await cache.del(key); } catch { /* reconcile; TTL bounds this local example */ }
+  }
+  return {read,invalidate};
+}
+(async () =&gt; {
+  const fs = require(&#x27;node:fs&#x27;);
+  const f = JSON.parse(fs.readFileSync(&#x27;labs/week-05-database/examples/erp-access-patterns.json&#x27;));
+  let clock = 0, calls = 0, cacheDown = false, sourceDown = false;
+  let gate = null, started = null;
+  const data = new Map([[&#x27;demo-a|inv-101&#x27;,1500],[&#x27;demo-a|inv-102&#x27;,700],[&#x27;demo-b|inv-201&#x27;,900]]), entries = new Map();
+  const cache = {
+    async get(k) { if(cacheDown) throw Error(&#x27;cache unavailable&#x27;); return entries.get(k); },
+    async set(k,v) { if(cacheDown) throw Error(&#x27;cache unavailable&#x27;); entries.set(k,v); },
+    async del(k) { if(cacheDown) throw Error(&#x27;cache unavailable&#x27;); entries.delete(k); }
+  };
+  const load = async (tenant,id) =&gt; {
+    calls++;
+    if(sourceDown) throw Error(&#x27;source unavailable&#x27;);
+    if (!data.has(tenant+&#x27;|&#x27;+id)) throw Error(&#x27;invoice not found&#x27;);
+    const snapshot = {totalCents: data.get(tenant+&#x27;|&#x27;+id)};
+    if(started) started();
+    if(gate) await gate;
+    return snapshot;
+  };
+  const r = createReader({cache,load,now:()=&gt;clock,ttlMs:f.cache.ttlMs});
+  assert.equal((await r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;)).totalCents,1500);
+  await r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;); assert.equal(calls,1); // hit
+  clock = f.cache.ttlMs; await r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;); assert.equal(calls,2);
+  data.set(&#x27;demo-a|inv-101&#x27;,1700); await r.invalidate(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;); // after commit
+  assert.equal((await r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;)).totalCents,1700);
+  await r.invalidate(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;);
+  const before = calls;
+  await Promise.all([1,2,3].map(()=&gt;r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;)));
+  assert.equal(calls-before,1);
+  assert.equal((await r.read(&#x27;demo-b&#x27;,&#x27;inv-201&#x27;)).totalCents,900);
+  assert.equal((await r.read(&#x27;demo-a&#x27;,&#x27;inv-102&#x27;)).totalCents,700);
+  await assert.rejects(r.read(&#x27;demo-b&#x27;,&#x27;inv-101&#x27;), /invoice not found/);
+  cacheDown = true; const bypass = calls;
+  assert.equal((await r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;)).totalCents,1700);
+  assert.equal(calls,bypass+1); cacheDown = false;
+  await r.invalidate(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;); sourceDown = true;
+  await assert.rejects(r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;), /source unavailable/);
+  sourceDown = false; assert.equal((await r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;)).totalCents,1700);
+  await r.invalidate(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;);
+  let release;
+  gate = new Promise(resolve =&gt; {release=resolve;});
+  const loading = new Promise(resolve =&gt; {started=resolve;});
+  const oldRead = r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;); await loading;
+  data.set(&#x27;demo-a|inv-101&#x27;,1900); await r.invalidate(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;);
+  gate = null; started = null; release();
+  assert.equal((await oldRead).totalCents,1700); // old snapshot allowed for this reader
+  assert.equal((await r.read(&#x27;demo-a&#x27;,&#x27;inv-101&#x27;)).totalCents,1900); // no stale refill
+  console.log(&#x27;PASS local cache: hit, expiry, invalidation, 3-way single-flight, tenant scope, outage bypass, source retry and in-flight invalidation&#x27;);
+})().catch(error =&gt; {console.error(error); process.exitCode=1;});
+JS</code></pre></details></section>
+<section class="card"><h2>Safety, cost and cleanup</h2><p>Required path: local-only, synthetic, zero cloud spend. Use an editor, browser and Node.js &gt;=18; no packages, database server, Docker, AWS account, credentials, SDK or live resources are needed. Run commands from repository root. ap-southeast-1 is a design reference only. Keep worksheets synthetic and private. Architecture drawings are learner-owned.</p><p>Optional live RDS/DynamoDB/ElastiCache work is potentially billable and outside this procedure. Before separately authorized live work, verify account/role identity, Region, least-privilege permissions, current engine/service availability, pricing, quotas, budget, lab expiry and cleanup owner. Credits, free allowances and budget alerts are not spend caps. RDS instances, Multi-AZ/read replicas, storage/IOPS, retained snapshots/backups and transfer can cost money; restores create additional billable instances. DynamoDB requests/provisioned capacity, indexes, storage, backups/PITR and optional global tables incur costs. ElastiCache nodes or serverless capacity, snapshots and transfer can incur costs; NAT, logs and monitoring may add charges. No live commands are required or supplied.</p><p>Cleanup boundary: local work needs only quiz reset and disposal of your own scratch files. For separately authorized live work, stop lab traffic and review dependencies; remove only dedicated lab RDS instances including restored copies/read replicas, DynamoDB tables and ElastiCache caches/replication groups. Review final/manual snapshots, retained automated backups, DynamoDB backups/exports, cache snapshots, logs and dedicated network resources separately for retention and residual billing. Stopping RDS is not permanent cleanup and storage can still be charged. Preserve shared data, networks, keys and backups; retain any required recovery evidence before approved deletion. Verify the resource inventory and residual charges. This lesson executes no cleanup operation.</p></section>
+<section class="card"><h2>Learner-owned architecture and evidence</h2><p>Draw your own architecture; no diagram is supplied.</p><ul><li>Draw cache-aside read/miss/fill and DB-commit-then-invalidate paths yourself.</li><li>Mark tenant/version keys, TTL, same-process single-flight and its distributed boundary.</li><li>Annotate cache outage bypass, source failure, overload controls and the stale-read budget.</li></ul>
+<label class="check"><input type="checkbox" data-task="worksheet"> I completed this day's local exercise.</label><label class="check"><input type="checkbox" data-task="reasoning"> I explained this day's database or cache trade-off.</label><label class="check"><input type="checkbox" data-task="drawing"> I drew my own architecture from the checklist.</label><label class="check"><input type="checkbox" data-task="evidence"> I separated local evidence from live behavior.</label><label class="check"><input type="checkbox" data-task="safe"> I created no AWS resources and incurred no cloud spend.</label>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div><p id="progressText" class="muted"></p><p id="storage" class="muted"></p></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five questions. Target at least 4/5 and review every explanation.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>Expected: PASS local cache: hit, expiry, invalidation, 3-way single-flight, tenant scope, outage bypass, source retry and in-flight invalidation. Assertions cover the injected seam only; no Redis server, distributed lock, network timeout or ElastiCache behavior is verified.</p><p>Save your worksheet, predictions, observed output and learner drawing. Score at least 4/5 and explain corrections. Reload to check persistence; reset only this day. No local result proves live AWS behavior, distributed correctness or current pricing.</p><p>Key takeaway: Treat the cache as optional acceleration with a precise freshness contract and a protected source-of-truth fallback.</p><p>Official references: <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html">ElastiCache overview and engines</a> · <a href="https://aws.amazon.com/builders-library/caching-challenges-and-strategies/">AWS Builders Library: caching challenges</a> · <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/BestPractices.html">ElastiCache best practices</a>. Revalidate current pricing, quotas, engine/deployment capabilities and Region availability before live use.</p><p><a href="day-25-notes.md">Full notes and commands</a> · <a href="../../week-06-messaging/day-26/day-26-notes.md">Next: Day 26</a></p></section>
+<p class="footer">Week 05 Day 25 · Synthetic local learning evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week05-day25";
+  const quiz=[["What is the source of truth in cache-aside?", ["The database", "The browser score", "The expiring Map"], 0, "Treat cached data as disposable acceleration."], ["When should successful-write invalidation occur?", ["Before any attempted DB write only", "After the database commit", "Only at browser reset"], 1, "A failed database write must not publish invented cache state."], ["What should happen when cache reads/writes fail but the database is healthy?", ["Return fabricated payment success", "Never query the database again", "Use a bounded database fallback"], 2, "Protect the fallback with timeouts, concurrency limits and load shedding."], ["What does local single-flight guarantee?", ["One load across all ECS tasks", "Coalescing same-key loads in this process", "Durable exactly-once writes"], 1, "Distributed coordination requires its own failure contract."], ["What should happen on a source failure for a cold key?", ["Cache the error as valid invoice data", "Return a fake total", "Propagate failure and allow a later healthy retry"], 2, "Failures are not successful cached values."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestJS Backend: Secure File Upload via Presigned URLs</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<nav aria-label="Lesson navigation"><a href="../README.md">Week 03 overview</a> · <a href="day-13-notes.md">Full Day 13 notes</a> · <a href="../day-14/day-14-notes.md">Next: Day 14 — S3 Multipart Uploads &amp; Large File Streaming</a></nav>
+<p class="eyebrow">AWS Training · Week 03 / Day 13 · 60 min</p><h1>NestJS Backend: Secure File Upload via Presigned URLs</h1>
+<p class="muted">Local-only synthetic invoice practice. No credentials, dependencies, AWS account or live resources required.</p>
+<section class="card"><h2>Learning outcomes and plan</h2><ul><li>Authorize a server-generated tenant-scoped upload intent.</li><li>Explain expiry, replay and post-upload verification boundaries.</li><li>Inject a local storage port using an existing NestJS provider pattern.</li></ul><p>15 minutes concepts · 20 minutes local exercise · 10 minutes learner drawing · 10 minutes verification · 5 minutes quiz. Target: 4/5.</p></section>
+<section class="card"><h2>Local hands-on</h2><p>Authorize before delegation; verify uploaded bytes before treating an invoice as accepted.</p><p>Use the <a href="../examples/s3-policy-and-lifecycle.json">synthetic policy/lifecycle bundle</a>, <a href="../examples/upload-contract.ts">local injectable upload seam</a> and <a href="day-13-notes.md">full exercise and expected decisions</a>. Work through the day's worksheet before answering. The JSON is not deployable infrastructure; upload.invalid is not a real upload URL.</p><p><strong>Cost boundary:</strong> required work creates no AWS resources. Optional live S3 storage, requests, retrieval, lifecycle, versions and incomplete multipart parts may cost money; KMS keys/requests and CRR destination storage, replication requests and inter-Region transfer add separate costs. Optional metrics/RTC/batch work also costs money. No live procedure is provided. Any separately approved variant requires identity, Regions, permissions, pricing, budget and cleanup owners first.</p><p><strong>Cleanup:</strong> reset this quiz and remove disposable local scratch files. For approved live work, stop writers/rules, reconcile or abort incomplete uploads, inventory approved versions/delete markers/replicas in both Regions subject to retention, and retain KMS keys needed by remaining data. Disabling CRR does not delete replicas. See the notes for the full cleanup boundary.</p></section>
+<section class="card"><h2>Learner-owned architecture and evidence</h2><p>Draw your own architecture using the notes acceptance checklist; no completed diagram is supplied.</p>
+<label class="check"><input type="checkbox" data-task="worksheet"> I completed this day's local worksheet or seam exercise.</label><label class="check"><input type="checkbox" data-task="reasoning"> I explained the storage, security or recovery trade-off.</label><label class="check"><input type="checkbox" data-task="drawing"> I drew my own architecture from the notes checklist.</label><label class="check"><input type="checkbox" data-task="evidence"> I separated local evidence from live behavior.</label><label class="check"><input type="checkbox" data-task="safe"> I created no AWS resources and incurred no cloud spend.</label>
+<div class="progress" aria-hidden="true"><i id="progress"></i></div><p id="progressText" class="muted"></p><p id="storage" class="muted"></p></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five questions. Target at least 4/5 and review every explanation.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>The local smoke command returns PASS for intent, authorization, streaming and abort. Independently exercise the rejected inputs. A factory-shaped object and TypeScript check are not proof of Nest container wiring, SigV4, CORS, encryption or upload success.</p><p>Complete the worksheet, learner drawing and quiz; reload to check persistence, then reset this day only. Local checks do not prove AWS authorization, upload integrity, replication, current prices, production readiness or Nest runtime wiring.</p><p>Official references: <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html">Presigned URL boundaries</a> · <a href="https://docs.nestjs.com/fundamentals/custom-providers">NestJS custom providers</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html">SSE-KMS encryption and permissions</a> · <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html">Object Ownership</a>. Revalidate current pricing, quotas and Region availability before live use.</p><p><a href="day-13-notes.md">Full notes and takeaways</a> · <a href="../day-14/day-14-notes.md">Next: Day 14 — S3 Multipart Uploads &amp; Large File Streaming</a></p></section>
+<p class="footer">Week 03 Day 13 · Synthetic local learning evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week03-day13";
+  const quiz=[["Who supplies the authoritative tenant and object key?", ["An authenticated server boundary and server allocator", "The browser filename", "A public query parameter"], 0, "The service must bind the key to authorized tenant/invoice context."], ["A presigned URL is best treated as what?", ["A public permanent URL", "A reusable bearer capability until expiry/permission loss", "A guaranteed single-use token"], 1, "Keep it out of logs; S3 URLs can be reused while still valid."], ["The client declares application/pdf and 12 bytes. What has been proven?", ["The body is safe PDF", "Malware scan passed", "Only intent metadata; uploaded bytes need verification"], 2, "Declared metadata does not validate actual size, content or integrity."], ["What does upload.invalid demonstrate?", ["Real S3 signing works", "A local contract only, with no network/signature", "A deployed Nest controller"], 1, "The reserved invalid domain prevents confusing the sample with a real upload target."], ["Which Nest pattern keeps SDK code behind a seam?", ["A factory provider injecting STORAGE_PORT", "SDK imports in every controller", "Installing a browser AWS access key"], 0, "A token and factory let the service depend on the port, with a local adapter for tests."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>

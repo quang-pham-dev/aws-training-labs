@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IAM Fundamentals: Users, Groups, Roles &amp; Policies</title>
+<style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head>
+<body><main class="wrap">
+<nav aria-label="Lesson navigation"><a href="../README.md">Week 01 overview</a> · <a href="day-03-notes.md">Full Day 03 notes</a> · <a href="../day-04/day-04-notes.md">Day 04 — CLI v2 and identity →</a></nav>
+<p class="eyebrow">AWS Training · Week 01 / Day 03 · 60 min</p>
+<h1>IAM Fundamentals: Users, Groups, Roles &amp; Policies</h1>
+<p class="muted">Offline-ready synthetic practice. No AWS account, login, or live resources required.</p>
+<section class="card" aria-label="Lesson targets"><div class="grid"><div class="stat"><strong>0</strong> required AWS calls</div><div class="stat"><strong>4/5</strong> quiz target</div><div class="stat"><strong>Local</strong> evidence only</div></div></section>
+<section class="card"><h2>1. Access and operational concepts</h2><p>Users hold identity, groups organize IAM users, and roles provide assumable sessions. Identity Center workforce users are separate from IAM users. Role trust controls who assumes; permissions control what the session can do.</p><p>Under the isolated identity-policy model: list invoices/ and get invoices/INV-DEMO-001.json are allowed; listing without a prefix, reading payroll, and deleting invoices have no allow. Applicable explicit denies override an allow. Other live policies can change effective access.</p></section>
+<section class="card"><h2>2. Local hands-on exercise</h2><p>Review the bundled JSON locally; do not attach it to a role or create a bucket. Predict five requests and explain the two challenge cases in the notes. JSON syntax is not IAM authorization evidence.</p><pre><code>ListBucket: bucket ARN + invoices/* prefix condition
+GetObject: object ARN ending /invoices/*
+No DeleteObject grant; no payroll object grant</code></pre><p><strong>Account and cost guardrail:</strong> keep data synthetic. Do not enter secrets, real account identifiers, or customer data. No cloud changes are authorized here. Before any separately approved live work, verify account/role/Region, current pricing, permissions, and cleanup ownership using the full notes. No cloud cleanup is needed for this required exercise.</p></section>
+<section class="card"><h2>3. Learning and architecture checklist</h2><p>Draw your own architecture using the detailed acceptance checklist in the notes. These checks record learning; they do not inspect an AWS account.</p><label class="check"><input type="checkbox" data-task="trust"> I separated role trust from permissions.</label>
+<label class="check"><input type="checkbox" data-task="prefix"> I explained bucket-level versus object-level scope.</label>
+<label class="check"><input type="checkbox" data-task="cases"> I reviewed five requests and two challenge cases.</label>
+<label class="check"><input type="checkbox" data-task="drawing"> I drew my own human/workload access boundaries.</label>
+<label class="check"><input type="checkbox" data-task="safe"> I kept all work synthetic with no AWS changes.</label><div class="progress" aria-hidden="true"><i id="progress"></i></div><p id="progressText" class="muted"></p><p id="storage" class="muted"></p></section>
+<section class="card"><h2>4. Knowledge check</h2><p>Answer all five questions. Review each explanation; target at least 4/5.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Definition of done and verification</h2><ul><li>Complete the synthetic evidence and learner-owned drawing specified in the full notes.</li><li>Score at least 4/5 and review explanations.</li><li>Reload to check saved progress, then reset to clear this day only.</li><li>Explain why local results do not prove live AWS permissions, deployment, billing, or compliance.</li></ul><p>Official references and local artifacts: <a href="examples/least-privilege-policy.json">Policy example</a> · <a href="https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html">AWS policy evaluation</a>.</p><p>Check current AWS behavior, console labels, pricing, and benchmark versions before live use.</p><p><a href="day-03-notes.md">Full notes and key takeaways</a> · <a href="../day-04/day-04-notes.md">Next: Day 04 — CLI v2 and identity</a></p></section>
+<p class="footer">AWS Training · Week 01 Day 03 · Synthetic educational evidence only. No external scripts or network dependencies.</p>
+</main><script>
+(()=>{
+  const key="aws-training-week01-day03";
+  const quiz=[["Who can belong to an IAM group?", ["IAM roles", "IAM users", "Identity Center workforce users"], 1, "IAM groups organize IAM users; they cannot contain IAM roles or Identity Center workforce users."], ["What does a role trust policy control?", ["Who may assume the role", "Which invoice objects the session may read", "How much the account may spend"], 0, "Trust governs assumption. Permissions policies govern actions after the role is assumed."], ["Which resource belongs in the GetObject statement?", ["The bucket ARN alone", "Every AWS resource (*)", "The object ARN under invoices/*"], 2, "GetObject is an object action, so the invoice object ARN is required. ListBucket uses the bucket ARN."], ["What if an applicable policy explicitly denies an otherwise allowed request?", ["The allow always wins", "The request is denied", "The CLI chooses at random"], 1, "An applicable explicit deny overrides an allow. Real effective permissions involve more layers than this exercise."], ["Does successfully parsing the JSON prove live least privilege?", ["No; it verifies syntax only", "Yes; AWS evaluated every request", "Yes; the bucket was created"], 0, "JSON parsing is local syntax evidence. It neither calls AWS nor evaluates complete effective permissions."]];
+  const tasks=["trust", "prefix", "cases", "drawing", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Central Observability Dashboard &amp; Alerting to Slack/Email</title><style>
+    :root{--ink:#172033;--muted:#5c687d;--line:#dce3ee;--bg:#f5f7fb;--card:#fff;--blue:#2563eb;--green:#16815d;--red:#b42318}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:960px;margin:auto;padding:28px 18px 64px}h1,h2{line-height:1.2}h1{font-size:clamp(2rem,5vw,3.4rem);margin:.2rem 0 1rem}h2{margin-top:2rem}a{color:var(--blue)}.eyebrow{color:var(--blue);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 8px 24px #1720330b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:1.5rem}table{border-collapse:collapse;width:100%;margin:12px 0}th,td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eef3fb}pre{overflow:auto;background:#111827;color:#e5edf9;border-radius:10px;padding:14px}.check{display:block;padding:9px 0}.check input{margin-right:9px}.btn{border:0;border-radius:10px;background:var(--blue);color:#fff;padding:10px 15px;font-weight:700;cursor:pointer;margin:4px 6px 4px 0}.btn.secondary{background:#e8eefc;color:#1e40af}.question{border-top:1px solid var(--line);padding:16px 0}.option{display:block;padding:6px}.feedback{margin-top:8px;padding:8px;border-radius:8px;background:#f0f4fa}.good{color:var(--green)}.bad{color:var(--red)}.progress{height:10px;background:#e6ebf3;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.footer{margin-top:28px;color:var(--muted);font-size:.9rem}
+
+fieldset{min-width:0;border:0;margin:0}legend{font-weight:700;padding:0}:focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}.question{border-top:1px solid var(--line)}
+</style></head><body><main class="wrap">
+<nav><a href="../README.md">← Week 07</a> · <a href="day-35-notes.md">Full notes</a></nav>
+<header><p class="eyebrow">AWS Training · Week 07 · Day 35</p><h1>Central Observability Dashboard &amp; Alerting to Slack/Email</h1><p>60 minutes · Local synthetic observability · Quiz target 4/5</p></header>
+<section class="card"><h2>Outcomes and learning plan</h2><ul><li>Design a central ERP dashboard that supports specific operational decisions.</li><li>Separate symptom detection, transport delivery, acknowledgement and recovery.</li><li>Correlate the local incident across metrics, logs, traces and audit evidence.</li></ul><p>00–15 concepts; 15–35 hands-on; 35–45 your drawing; 45–55 verification; 55–60 quiz.</p></section>
+<section class="card"><h2>Concepts and trade-offs</h2><p>Design a dashboard for decisions: request/error rate with denominator and time range, latency (with population/statistic), queue age/backlog, dependency health and telemetry heartbeat. Add links to logs and traces filtered by service/environment/time; annotate deployments and audit changes separately. The fixture supports only request/error/latency and heartbeat panels; queue/dependency panels remain design proposals with explicit missing sources. Do not invent observed widget data or treat the tiny fixture as a production percentile baseline.</p><p>An alarm describes a symptom. Notification transport is a separate state machine: an ALARM does not guarantee email confirmation, provider acceptance, delivery, human acknowledgement or recovery. In the fixture email remains pending confirmation, the first Slack attempt fails, a retry is delivered and a later OK notification is delivered. Retry the same incident/channel with bounded backoff and deduplicate receiver-side; preserve transitions so an OK is not swallowed by a prior ALARM dedupe key. The fixture has only one ALARM and one OK transition. A real incident can recur: include a transition ID or timestamp in the dedupe key so a later ALARM is not suppressed. Monitor the notification path independently and define escalation when acknowledgement is missing.</p><p>An optional CloudWatch alarm can notify an SNS topic; email needs a confirmed subscription. A Slack path can use an approved Amazon Q Developer in chat applications integration with SNS, or a separately owned adapter. Channel roles/guardrails and workspace authorization matter; never embed a webhook or grant broad command access for an alert-only lesson. A delivery receipt is not human acknowledgement. A recovery message is a state transition, not proof all customer effects were reconciled.</p><p>The incident worksheet should contain onset/scope, 2/3 first-minute failures, req-b trace pivot, denied audit action with causation unproven, telemetry loss at 10:02, response owner, runbook, acknowledgement/escalation deadline, mitigation and recovery validation. Quiet logs after telemetry loss cannot establish recovery. Use a synthetic tabletop; no real notification is sent.</p></section>
+<section class="card"><h2>Required local hands-on</h2><p>Node.js ≥18, repository root; no dependencies or credentials. Read the <a href="../examples/observability-fixtures.json">synthetic fixture</a>.</p><ol><li>Build a private dashboard specification table: panel/question, source, unit/statistic, time range, missing-data label, cost budget, owner and drill-down. Mark unsupported panels as design-only.</li><li>Run the delivery model. Compare four delivery attempts with distinct successful state transitions and identify the unconfirmed email.</li><li>Write an incident runbook with detection, failed-channel retry/fallback, human acknowledgement deadline, escalation, evidence preservation and recovery checks. Correlate Days 31–34 without asserting the denied audit event caused the errors.</li></ol><details><summary>Complete executable local exercise</summary><pre><code>node &lt;&lt;&#x27;JS&#x27;
+const fs=require(&#x27;node:fs&#x27;),assert=require(&#x27;node:assert/strict&#x27;);
+const f=JSON.parse(fs.readFileSync(&#x27;labs/week-07-observability/examples/observability-fixtures.json&#x27;,&#x27;utf8&#x27;));
+assert.equal(f.synthetic,true);
+const delivered=new Set(),failures=[],pending=[];
+for(const e of f.alertEvents){
+ const key=[e.incidentId,e.channel,e.state].join(&#x27;:&#x27;);
+ if(e.delivery===&#x27;delivered&#x27;)delivered.add(key);
+ else if(e.delivery===&#x27;failed&#x27;)failures.push(key);
+ else pending.push(key);
+}
+assert.equal(f.alertEvents.length,4);assert.equal(delivered.size,2);
+assert.ok(delivered.has(&#x27;inc-demo:slack:ALARM&#x27;));assert.ok(delivered.has(&#x27;inc-demo:slack:OK&#x27;));
+assert.equal(failures.length,1);assert.equal(pending.length,1);
+assert.ok(!delivered.has(&#x27;inc-demo:email:ALARM&#x27;));
+assert.equal(f.metricWindows[2].heartbeat,false);
+console.log(&#x27;PASS alerting: 4 attempts, 2 delivered transitions, 1 failed Slack, 1 pending email; no acknowledgement evidence&#x27;);
+JS</code></pre></details></section>
+<section class="card"><h2>Safety, cost and cleanup</h2><p>Required path: local-only, synthetic, zero cloud spend. Use an editor, browser and Node.js &gt;=18, running commands from repository root. No account, credentials, SDK, package installation, live resource or external notification is required. The fixture is a teaching model, not a service API payload. ap-southeast-1 is a design reference. Never log authorization headers, passwords, presigned URLs, real invoices, email addresses or Slack webhooks; redact at the source and restrict telemetry access.</p><p>Optional live CloudWatch, CloudTrail, X-Ray and Slack/email integrations are potentially billable and outside the required procedure. Before separately authorized live work verify account/role identity, Region, least-privilege permissions, current availability, pricing/quotas, budget, expiry and cleanup owner. CloudWatch ingestion, retention, Insights bytes scanned, dashboard refresh queries, custom metric cardinality and alarms can cost money. CloudTrail trail/data-event/Lake ingestion, queries, storage, S3/KMS and X-Ray recording/retrieval plus collector compute/networking can cost money. SNS email delivery and Slack integration dependencies can incur charges even if a connector has no additional fee; revalidate provider plans and current prices. Budget alerts and credits are not spend caps. No live commands or notification sends are supplied.</p><p>Cleanup boundary: reset only this day&#x27;s quiz and discard your own local scratch evidence when no longer needed. For separately authorized live work stop telemetry emitters and test alert actions first; remove only dedicated lab dashboards, alarms, metric filters, log groups and exporters/collectors. Remove dedicated SNS subscriptions/topics and chat configurations; revoke any dedicated webhook through its owner without exposing it. Inventory residual custom metrics, logs, trace retention, S3 objects/versions, KMS keys and compute/network costs. CloudTrail trails, Lake stores and audit retention are security records: preserve required evidence, obtain the audit owner&#x27;s retention decision and remove only authorized dedicated lab resources; never disable shared governance trails. Deleting a dashboard does not remove its logs, metrics or alerts. Verify residual inventory/charges; this lesson performs no cloud cleanup.</p></section>
+<section class="card"><h2>Learner-owned architecture exercise</h2><p>Draw this yourself; no completed diagram is supplied.</p><ul><li>Draw central metric widgets with time/source labels and log/trace/audit drill-down paths.</li><li>Draw composite symptom detection, SNS, optional Slack/email adapters, retry/fallback and human acknowledgement/escalation.</li><li>Show heartbeat loss separately from recovery, preserve ALARM/OK transitions and assign cost/retention/cleanup owners.</li></ul></section>
+<section class="card"><h2>Learning checklist</h2><p id="storage" class="muted"></p><div class="progress"><i id="progress"></i></div><p id="progressText" role="status" aria-live="polite"></p><label class="check"><input type="checkbox" data-task="worksheet"> Save predictions and local worksheet</label><label class="check"><input type="checkbox" data-task="reasoning"> Explain failure and coverage limits</label><label class="check"><input type="checkbox" data-task="drawing"> Create your own architecture drawing</label><label class="check"><input type="checkbox" data-task="evidence"> Record output and verification limits</label><label class="check"><input type="checkbox" data-task="safe"> State optional cost and cleanup ownership</label></section>
+<section class="card"><h2>Knowledge check</h2><p>Answer all five; target 4/5. Explain corrections before marking done.</p><div id="questions"></div><button class="btn" id="submit" type="button">Check answers</button><button class="btn secondary" id="reset" type="button">Reset this day's progress</button><div id="result" class="feedback" role="status" aria-live="polite" hidden></div></section>
+<section class="card"><h2>Verification and definition of done</h2><p>Expected: PASS alerting: 4 attempts, 2 delivered transitions, 1 failed Slack, 1 pending email; no acknowledgement evidence. Save predictions, command output and the limits of each assertion in a synthetic worksheet. These checks validate local fixture logic only: no CloudWatch engine, metric ingestion/evaluator, CloudTrail coverage/integrity, OTLP exporter, X-Ray sampling/backend, SNS delivery or Slack/email integration was exercised. No local result proves live permissions, availability, compliance, current pricing or production readiness.</p><p>Run node scripts/check-curriculum.mjs for static curriculum checks. Later unfinished days can keep the global check red; retain the exact next link.</p><p>Complete the assertions, save a synthetic worksheet and your own drawing; score 4/5, explain corrections, reload and reset only this day. State the optional live boundaries.</p><p>Key takeaway: An operational dashboard connects evidence to action; alert symptoms, delivery, acknowledgement and recovery each require their own verification.</p><p>Official references: <a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Dashboards.html">CloudWatch dashboards</a> · <a href="https://docs.aws.amazon.com/sns/latest/dg/sns-email-notifications.html">SNS email subscriptions</a> · <a href="https://docs.aws.amazon.com/chatbot/latest/adminguide/what-is.html">Amazon Q Developer in chat applications</a>. Revalidate current prices, quotas, Region availability, console labels and support timelines.</p><p><a href="day-35-notes.md">Full notes</a> · <a href="../../week-08-containers/day-36/day-36-notes.md">Next: Day 36</a></p></section><p class="footer">Week 07 Day 35 · Local synthetic evidence only.</p></main><script>
+(()=>{
+  const key="aws-training-week07-day35";
+  const quiz=[["ALARM is active but email is pending confirmation. What is proven?", ["The symptom state, not email delivery", "Human acknowledgement", "Successful email delivery"], 0, "Notification readiness must be checked separately."], ["Slack retry is delivered. Does that prove an operator responded?", ["Yes", "No; acknowledgement needs its own evidence", "It proves the service recovered"], 1, "Provider delivery and human response are different boundaries."], ["Which dedupe key preserves recovery here?", ["Only incidentId", "Only channel", "Incident, channel and state transition"], 2, "This simple fixture has one ALARM and one OK; repeated real transitions also need a transition ID."], ["What does missing heartbeat at 10:02 mean?", ["Recovery is certain", "Investigate telemetry loss independently", "Delete all alarms"], 1, "Missing telemetry can hide ongoing failure."], ["Which dashboard panel is supported by this fixture?", ["Request/error counts over the synthetic windows", "Live queue age", "Production p99 latency"], 0, "Uncollected sources and tiny samples must not become invented production evidence."]];
+  const tasks=["worksheet", "reasoning", "drawing", "evidence", "safe"];
+  const $=id=>document.getElementById(id);
+  const empty=()=>({tasks:{},answers:{},submitted:false});
+  let state=empty();
+  let persistent=true;
+  try {
+    const saved=JSON.parse(localStorage.getItem(key)||'null');
+    if(saved && typeof saved==='object') {
+      for(const task of tasks) state.tasks[task]=saved.tasks?.[task]===true;
+      for(let i=0;i<quiz.length;i++) {
+        const answer=saved.answers?.[i];
+        if(Number.isInteger(answer) && answer>=0 && answer<quiz[i][1].length) state.answers[i]=answer;
+      }
+      state.submitted=saved.submitted===true && Object.keys(state.answers).length===quiz.length;
+    }
+  } catch { persistent=false; }
+  function storageStatus(){
+    $('storage').textContent=persistent?'Progress is saved on this browser for this day only.':'Storage unavailable or unreadable; progress works in memory for this visit.';
+  }
+  function save(){
+    try {localStorage.setItem(key,JSON.stringify(state));} catch {persistent=false;}
+    storageStatus();
+  }
+  function progress(){
+    const count=tasks.filter(t=>state.tasks[t]).length;
+    $('progress').style.width=(count/tasks.length*100)+'%';
+    $('progressText').textContent=`${count} of ${tasks.length} learning checks complete`;
+    document.querySelectorAll('[data-task]').forEach(input=>input.checked=!!state.tasks[input.dataset.task]);
+  }
+  function clearFeedback(){
+    $('result').hidden=true;
+    quiz.forEach((_,i)=>$('f'+i).hidden=true);
+  }
+  function grade(){
+    let score=0;
+    quiz.forEach((q,i)=>{
+      const correct=state.answers[i]===q[2];
+      if(correct) score++;
+      const feedback=$('f'+i);
+      feedback.hidden=false;
+      feedback.className='feedback '+(correct?'good':'bad');
+      feedback.textContent=(correct?'Correct. ':'Review. Correct answer: '+q[1][q[2]]+'. ')+q[3];
+    });
+    $('result').hidden=false;
+    $('result').textContent=`${score}/5 — ${score>=4?'Target met':'Keep practicing'} (target 4/5). Local knowledge evidence only; no AWS account was checked.`;
+  }
+  function render(){
+    $('questions').innerHTML=quiz.map((q,i)=>`<fieldset class="question"><legend>${i+1}. ${q[0]}</legend>${q[1].map((option,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" ${state.answers[i]===j?'checked':''}> ${option}</label>`).join('')}<p id="f${i}" class="feedback" hidden></p></fieldset>`).join('');
+    document.querySelectorAll('input[type=radio]').forEach(input=>input.addEventListener('change',()=>{
+      state.answers[input.name.slice(1)]=Number(input.value);
+      state.submitted=false;
+      clearFeedback();
+      save();
+    }));
+    if(state.submitted) grade();
+  }
+  document.querySelectorAll('[data-task]').forEach(input=>input.addEventListener('change',()=>{
+    state.tasks[input.dataset.task]=input.checked;
+    progress();save();
+  }));
+  $('submit').addEventListener('click',()=>{
+    if(Object.keys(state.answers).length!==quiz.length){
+      $('result').hidden=false;
+      $('result').textContent='Answer all five questions first.';
+      return;
+    }
+    state.submitted=true;
+    save();grade();
+  });
+  $('reset').addEventListener('click',()=>{
+    state=empty();
+    try {localStorage.removeItem(key);} catch {persistent=false;}
+    clearFeedback();render();progress();storageStatus();
+  });
+  render();progress();storageStatus();
+})();
+</script></body></html>

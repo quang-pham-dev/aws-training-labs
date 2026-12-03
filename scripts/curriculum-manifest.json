@@ -1,0 +1,485 @@
+{
+  "schemaVersion": 1,
+  "days": [
+    {
+      "day": 3,
+      "title": "IAM Fundamentals: Users, Groups, Roles & Policies",
+      "week": 1,
+      "weekSlug": "week-01-fundamentals",
+      "dayFolder": "day-03",
+      "notesPath": "labs/week-01-fundamentals/day-03/day-03-notes.md",
+      "htmlPath": "labs/week-01-fundamentals/day-03/day-03.html",
+      "nextDayTarget": "labs/week-01-fundamentals/day-04/day-04-notes.md"
+    },
+    {
+      "day": 4,
+      "title": "AWS CLI v2 Setup & Least-Privilege Identity Management",
+      "week": 1,
+      "weekSlug": "week-01-fundamentals",
+      "dayFolder": "day-04",
+      "notesPath": "labs/week-01-fundamentals/day-04/day-04-notes.md",
+      "htmlPath": "labs/week-01-fundamentals/day-04/day-04.html",
+      "nextDayTarget": "labs/week-01-fundamentals/day-05/day-05-notes.md"
+    },
+    {
+      "day": 5,
+      "title": "Billing Alerts, AWS Budgets & CIS Benchmark Audit",
+      "week": 1,
+      "weekSlug": "week-01-fundamentals",
+      "dayFolder": "day-05",
+      "notesPath": "labs/week-01-fundamentals/day-05/day-05-notes.md",
+      "htmlPath": "labs/week-01-fundamentals/day-05/day-05.html",
+      "nextDayTarget": "labs/week-02-networking/day-06/day-06-notes.md"
+    },
+    {
+      "day": 6,
+      "title": "VPC Fundamentals & CIDR Subnetting Calculations",
+      "week": 2,
+      "weekSlug": "week-02-networking",
+      "dayFolder": "day-06",
+      "notesPath": "labs/week-02-networking/day-06/day-06-notes.md",
+      "htmlPath": "labs/week-02-networking/day-06/day-06.html",
+      "nextDayTarget": "labs/week-02-networking/day-07/day-07-notes.md"
+    },
+    {
+      "day": 7,
+      "title": "Routing Tables, Internet Gateway & NAT Gateways",
+      "week": 2,
+      "weekSlug": "week-02-networking",
+      "dayFolder": "day-07",
+      "notesPath": "labs/week-02-networking/day-07/day-07-notes.md",
+      "htmlPath": "labs/week-02-networking/day-07/day-07.html",
+      "nextDayTarget": "labs/week-02-networking/day-08/day-08-notes.md"
+    },
+    {
+      "day": 8,
+      "title": "Deep Dive into Security Groups vs. Network ACLs",
+      "week": 2,
+      "weekSlug": "week-02-networking",
+      "dayFolder": "day-08",
+      "notesPath": "labs/week-02-networking/day-08/day-08-notes.md",
+      "htmlPath": "labs/week-02-networking/day-08/day-08.html",
+      "nextDayTarget": "labs/week-02-networking/day-09/day-09-notes.md"
+    },
+    {
+      "day": 9,
+      "title": "VPC Flow Logs & Network Troubleshooting",
+      "week": 2,
+      "weekSlug": "week-02-networking",
+      "dayFolder": "day-09",
+      "notesPath": "labs/week-02-networking/day-09/day-09-notes.md",
+      "htmlPath": "labs/week-02-networking/day-09/day-09.html",
+      "nextDayTarget": "labs/week-02-networking/day-10/day-10-notes.md"
+    },
+    {
+      "day": 10,
+      "title": "Multi-AZ Tiered VPC Baseline Synthesis",
+      "week": 2,
+      "weekSlug": "week-02-networking",
+      "dayFolder": "day-10",
+      "notesPath": "labs/week-02-networking/day-10/day-10-notes.md",
+      "htmlPath": "labs/week-02-networking/day-10/day-10.html",
+      "nextDayTarget": "labs/week-03-s3/day-11/day-11-notes.md"
+    },
+    {
+      "day": 11,
+      "title": "Amazon S3 Storage Classes & Lifecycle Transitions",
+      "week": 3,
+      "weekSlug": "week-03-s3",
+      "dayFolder": "day-11",
+      "notesPath": "labs/week-03-s3/day-11/day-11-notes.md",
+      "htmlPath": "labs/week-03-s3/day-11/day-11.html",
+      "nextDayTarget": "labs/week-03-s3/day-12/day-12-notes.md"
+    },
+    {
+      "day": 12,
+      "title": "Bucket Policies, Block Public Access & KMS Server-Side Encryption",
+      "week": 3,
+      "weekSlug": "week-03-s3",
+      "dayFolder": "day-12",
+      "notesPath": "labs/week-03-s3/day-12/day-12-notes.md",
+      "htmlPath": "labs/week-03-s3/day-12/day-12.html",
+      "nextDayTarget": "labs/week-03-s3/day-13/day-13-notes.md"
+    },
+    {
+      "day": 13,
+      "title": "NestJS Backend: Secure File Upload via Presigned URLs",
+      "week": 3,
+      "weekSlug": "week-03-s3",
+      "dayFolder": "day-13",
+      "notesPath": "labs/week-03-s3/day-13/day-13-notes.md",
+      "htmlPath": "labs/week-03-s3/day-13/day-13.html",
+      "nextDayTarget": "labs/week-03-s3/day-14/day-14-notes.md"
+    },
+    {
+      "day": 14,
+      "title": "S3 Multipart Uploads & Large File Streaming",
+      "week": 3,
+      "weekSlug": "week-03-s3",
+      "dayFolder": "day-14",
+      "notesPath": "labs/week-03-s3/day-14/day-14-notes.md",
+      "htmlPath": "labs/week-03-s3/day-14/day-14.html",
+      "nextDayTarget": "labs/week-03-s3/day-15/day-15-notes.md"
+    },
+    {
+      "day": 15,
+      "title": "Cross-Region Replication (CRR) & Storage Cost Optimization",
+      "week": 3,
+      "weekSlug": "week-03-s3",
+      "dayFolder": "day-15",
+      "notesPath": "labs/week-03-s3/day-15/day-15-notes.md",
+      "htmlPath": "labs/week-03-s3/day-15/day-15.html",
+      "nextDayTarget": "labs/week-04-lambda/day-16/day-16-notes.md"
+    },
+    {
+      "day": 16,
+      "title": "EC2 Instance Types, Key Pairs, and User Data Scripts",
+      "week": 4,
+      "weekSlug": "week-04-lambda",
+      "dayFolder": "day-16",
+      "notesPath": "labs/week-04-lambda/day-16/day-16-notes.md",
+      "htmlPath": "labs/week-04-lambda/day-16/day-16.html",
+      "nextDayTarget": "labs/week-04-lambda/day-17/day-17-notes.md"
+    },
+    {
+      "day": 17,
+      "title": "AWS Lambda Internals: Execution Environment & Lifecycle",
+      "week": 4,
+      "weekSlug": "week-04-lambda",
+      "dayFolder": "day-17",
+      "notesPath": "labs/week-04-lambda/day-17/day-17-notes.md",
+      "htmlPath": "labs/week-04-lambda/day-17/day-17.html",
+      "nextDayTarget": "labs/week-04-lambda/day-18/day-18-notes.md"
+    },
+    {
+      "day": 18,
+      "title": "Lambda Cold Starts, Concurrency, and Memory Tuning",
+      "week": 4,
+      "weekSlug": "week-04-lambda",
+      "dayFolder": "day-18",
+      "notesPath": "labs/week-04-lambda/day-18/day-18-notes.md",
+      "htmlPath": "labs/week-04-lambda/day-18/day-18.html",
+      "nextDayTarget": "labs/week-04-lambda/day-19/day-19-notes.md"
+    },
+    {
+      "day": 19,
+      "title": "API Gateway (HTTP vs REST API) Integration with Lambda",
+      "week": 4,
+      "weekSlug": "week-04-lambda",
+      "dayFolder": "day-19",
+      "notesPath": "labs/week-04-lambda/day-19/day-19-notes.md",
+      "htmlPath": "labs/week-04-lambda/day-19/day-19.html",
+      "nextDayTarget": "labs/week-04-lambda/day-20/day-20-notes.md"
+    },
+    {
+      "day": 20,
+      "title": "Serverless NestJS / TypeScript Microservice",
+      "week": 4,
+      "weekSlug": "week-04-lambda",
+      "dayFolder": "day-20",
+      "notesPath": "labs/week-04-lambda/day-20/day-20-notes.md",
+      "htmlPath": "labs/week-04-lambda/day-20/day-20.html",
+      "nextDayTarget": "labs/week-05-database/day-21/day-21-notes.md"
+    },
+    {
+      "day": 21,
+      "title": "RDS Multi-AZ vs. Read Replicas",
+      "week": 5,
+      "weekSlug": "week-05-database",
+      "dayFolder": "day-21",
+      "notesPath": "labs/week-05-database/day-21/day-21-notes.md",
+      "htmlPath": "labs/week-05-database/day-21/day-21.html",
+      "nextDayTarget": "labs/week-05-database/day-22/day-22-notes.md"
+    },
+    {
+      "day": 22,
+      "title": "RDS Automated Backups, Snapshots & Point-in-Time Recovery (PITR)",
+      "week": 5,
+      "weekSlug": "week-05-database",
+      "dayFolder": "day-22",
+      "notesPath": "labs/week-05-database/day-22/day-22-notes.md",
+      "htmlPath": "labs/week-05-database/day-22/day-22.html",
+      "nextDayTarget": "labs/week-05-database/day-23/day-23-notes.md"
+    },
+    {
+      "day": 23,
+      "title": "DynamoDB Core Concepts: Partition Keys, Sort Keys & Indexes (GSI/LSI)",
+      "week": 5,
+      "weekSlug": "week-05-database",
+      "dayFolder": "day-23",
+      "notesPath": "labs/week-05-database/day-23/day-23-notes.md",
+      "htmlPath": "labs/week-05-database/day-23/day-23.html",
+      "nextDayTarget": "labs/week-05-database/day-24/day-24-notes.md"
+    },
+    {
+      "day": 24,
+      "title": "DynamoDB Single-Table Design for High-Throughput Workloads",
+      "week": 5,
+      "weekSlug": "week-05-database",
+      "dayFolder": "day-24",
+      "notesPath": "labs/week-05-database/day-24/day-24-notes.md",
+      "htmlPath": "labs/week-05-database/day-24/day-24.html",
+      "nextDayTarget": "labs/week-05-database/day-25/day-25-notes.md"
+    },
+    {
+      "day": 25,
+      "title": "Database Caching with Amazon ElastiCache (Redis)",
+      "week": 5,
+      "weekSlug": "week-05-database",
+      "dayFolder": "day-25",
+      "notesPath": "labs/week-05-database/day-25/day-25-notes.md",
+      "htmlPath": "labs/week-05-database/day-25/day-25.html",
+      "nextDayTarget": "labs/week-06-messaging/day-26/day-26-notes.md"
+    },
+    {
+      "day": 26,
+      "title": "Decoupling with SQS: Standard vs. FIFO Queues",
+      "week": 6,
+      "weekSlug": "week-06-messaging",
+      "dayFolder": "day-26",
+      "notesPath": "labs/week-06-messaging/day-26/day-26-notes.md",
+      "htmlPath": "labs/week-06-messaging/day-26/day-26.html",
+      "nextDayTarget": "labs/week-06-messaging/day-27/day-27-notes.md"
+    },
+    {
+      "day": 27,
+      "title": "Pub/Sub Notifications with Amazon SNS & Fanout Pattern",
+      "week": 6,
+      "weekSlug": "week-06-messaging",
+      "dayFolder": "day-27",
+      "notesPath": "labs/week-06-messaging/day-27/day-27-notes.md",
+      "htmlPath": "labs/week-06-messaging/day-27/day-27.html",
+      "nextDayTarget": "labs/week-06-messaging/day-28/day-28-notes.md"
+    },
+    {
+      "day": 28,
+      "title": "Event Routing & Choreography with Amazon EventBridge",
+      "week": 6,
+      "weekSlug": "week-06-messaging",
+      "dayFolder": "day-28",
+      "notesPath": "labs/week-06-messaging/day-28/day-28-notes.md",
+      "htmlPath": "labs/week-06-messaging/day-28/day-28.html",
+      "nextDayTarget": "labs/week-06-messaging/day-29/day-29-notes.md"
+    },
+    {
+      "day": 29,
+      "title": "Resilience: Retry Policies, Exponential Backoff & DLQs",
+      "week": 6,
+      "weekSlug": "week-06-messaging",
+      "dayFolder": "day-29",
+      "notesPath": "labs/week-06-messaging/day-29/day-29-notes.md",
+      "htmlPath": "labs/week-06-messaging/day-29/day-29.html",
+      "nextDayTarget": "labs/week-06-messaging/day-30/day-30-notes.md"
+    },
+    {
+      "day": 30,
+      "title": "NestJS Background Worker with Idempotent Message Processing",
+      "week": 6,
+      "weekSlug": "week-06-messaging",
+      "dayFolder": "day-30",
+      "notesPath": "labs/week-06-messaging/day-30/day-30-notes.md",
+      "htmlPath": "labs/week-06-messaging/day-30/day-30.html",
+      "nextDayTarget": "labs/week-07-observability/day-31/day-31-notes.md"
+    },
+    {
+      "day": 31,
+      "title": "Centralized Structured Logging with CloudWatch Logs Insights",
+      "week": 7,
+      "weekSlug": "week-07-observability",
+      "dayFolder": "day-31",
+      "notesPath": "labs/week-07-observability/day-31/day-31-notes.md",
+      "htmlPath": "labs/week-07-observability/day-31/day-31.html",
+      "nextDayTarget": "labs/week-07-observability/day-32/day-32-notes.md"
+    },
+    {
+      "day": 32,
+      "title": "Custom Metrics, Metric Filters & Composite Alarms",
+      "week": 7,
+      "weekSlug": "week-07-observability",
+      "dayFolder": "day-32",
+      "notesPath": "labs/week-07-observability/day-32/day-32-notes.md",
+      "htmlPath": "labs/week-07-observability/day-32/day-32.html",
+      "nextDayTarget": "labs/week-07-observability/day-33/day-33-notes.md"
+    },
+    {
+      "day": 33,
+      "title": "AWS CloudTrail: Governance, Compliance & Security Auditing",
+      "week": 7,
+      "weekSlug": "week-07-observability",
+      "dayFolder": "day-33",
+      "notesPath": "labs/week-07-observability/day-33/day-33-notes.md",
+      "htmlPath": "labs/week-07-observability/day-33/day-33.html",
+      "nextDayTarget": "labs/week-07-observability/day-34/day-34-notes.md"
+    },
+    {
+      "day": 34,
+      "title": "Distributed Tracing with AWS X-Ray & OpenTelemetry",
+      "week": 7,
+      "weekSlug": "week-07-observability",
+      "dayFolder": "day-34",
+      "notesPath": "labs/week-07-observability/day-34/day-34-notes.md",
+      "htmlPath": "labs/week-07-observability/day-34/day-34.html",
+      "nextDayTarget": "labs/week-07-observability/day-35/day-35-notes.md"
+    },
+    {
+      "day": 35,
+      "title": "Central Observability Dashboard & Alerting to Slack/Email",
+      "week": 7,
+      "weekSlug": "week-07-observability",
+      "dayFolder": "day-35",
+      "notesPath": "labs/week-07-observability/day-35/day-35-notes.md",
+      "htmlPath": "labs/week-07-observability/day-35/day-35.html",
+      "nextDayTarget": "labs/week-08-containers/day-36/day-36-notes.md"
+    },
+    {
+      "day": 36,
+      "title": "Production Multi-Stage Dockerfile for NestJS",
+      "week": 8,
+      "weekSlug": "week-08-containers",
+      "dayFolder": "day-36",
+      "notesPath": "labs/week-08-containers/day-36/day-36-notes.md",
+      "htmlPath": "labs/week-08-containers/day-36/day-36.html",
+      "nextDayTarget": "labs/week-08-containers/day-37/day-37-notes.md"
+    },
+    {
+      "day": 37,
+      "title": "Amazon ECR: Repository Policies, Image Scanning & Immutability",
+      "week": 8,
+      "weekSlug": "week-08-containers",
+      "dayFolder": "day-37",
+      "notesPath": "labs/week-08-containers/day-37/day-37-notes.md",
+      "htmlPath": "labs/week-08-containers/day-37/day-37.html",
+      "nextDayTarget": "labs/week-08-containers/day-38/day-38-notes.md"
+    },
+    {
+      "day": 38,
+      "title": "Amazon ECS & Fargate: Task Definitions, Services & Task Execution Roles",
+      "week": 8,
+      "weekSlug": "week-08-containers",
+      "dayFolder": "day-38",
+      "notesPath": "labs/week-08-containers/day-38/day-38-notes.md",
+      "htmlPath": "labs/week-08-containers/day-38/day-38.html",
+      "nextDayTarget": "labs/week-08-containers/day-39/day-39-notes.md"
+    },
+    {
+      "day": 39,
+      "title": "Application Load Balancer (ALB) Routing & Health Checks",
+      "week": 8,
+      "weekSlug": "week-08-containers",
+      "dayFolder": "day-39",
+      "notesPath": "labs/week-08-containers/day-39/day-39-notes.md",
+      "htmlPath": "labs/week-08-containers/day-39/day-39.html",
+      "nextDayTarget": "labs/week-08-containers/day-40/day-40-notes.md"
+    },
+    {
+      "day": 40,
+      "title": "Automated GitHub Actions Pipeline: Test, Build, Push & ECS Deploy",
+      "week": 8,
+      "weekSlug": "week-08-containers",
+      "dayFolder": "day-40",
+      "notesPath": "labs/week-08-containers/day-40/day-40-notes.md",
+      "htmlPath": "labs/week-08-containers/day-40/day-40.html",
+      "nextDayTarget": "labs/week-09-iac/day-41/day-41-notes.md"
+    },
+    {
+      "day": 41,
+      "title": "IaC Paradigms: Declarative vs. Imperative (Terraform vs. CDK)",
+      "week": 9,
+      "weekSlug": "week-09-iac",
+      "dayFolder": "day-41",
+      "notesPath": "labs/week-09-iac/day-41/day-41-notes.md",
+      "htmlPath": "labs/week-09-iac/day-41/day-41.html",
+      "nextDayTarget": "labs/week-09-iac/day-42/day-42-notes.md"
+    },
+    {
+      "day": 42,
+      "title": "AWS CDK Fundamentals: Stacks, Constructs (L1/L2/L3), and Context",
+      "week": 9,
+      "weekSlug": "week-09-iac",
+      "dayFolder": "day-42",
+      "notesPath": "labs/week-09-iac/day-42/day-42-notes.md",
+      "htmlPath": "labs/week-09-iac/day-42/day-42.html",
+      "nextDayTarget": "labs/week-09-iac/day-43/day-43-notes.md"
+    },
+    {
+      "day": 43,
+      "title": "Provisioning Multi-AZ VPC & Database using CDK",
+      "week": 9,
+      "weekSlug": "week-09-iac",
+      "dayFolder": "day-43",
+      "notesPath": "labs/week-09-iac/day-43/day-43-notes.md",
+      "htmlPath": "labs/week-09-iac/day-43/day-43.html",
+      "nextDayTarget": "labs/week-09-iac/day-44/day-44-notes.md"
+    },
+    {
+      "day": 44,
+      "title": "Multi-Environment Deployments (dev, staging, prod) & Parameter Store",
+      "week": 9,
+      "weekSlug": "week-09-iac",
+      "dayFolder": "day-44",
+      "notesPath": "labs/week-09-iac/day-44/day-44-notes.md",
+      "htmlPath": "labs/week-09-iac/day-44/day-44.html",
+      "nextDayTarget": "labs/week-09-iac/day-45/day-45-notes.md"
+    },
+    {
+      "day": 45,
+      "title": "CDK Pipelines & GitOps-driven Infrastructure Releases",
+      "week": 9,
+      "weekSlug": "week-09-iac",
+      "dayFolder": "day-45",
+      "notesPath": "labs/week-09-iac/day-45/day-45-notes.md",
+      "htmlPath": "labs/week-09-iac/day-45/day-45.html",
+      "nextDayTarget": "labs/week-10-capstone/day-46/day-46-notes.md"
+    },
+    {
+      "day": 46,
+      "title": "AWS Well-Architected Framework: 6 Pillars Deep Dive",
+      "week": 10,
+      "weekSlug": "week-10-capstone",
+      "dayFolder": "day-46",
+      "notesPath": "labs/week-10-capstone/day-46/day-46-notes.md",
+      "htmlPath": "labs/week-10-capstone/day-46/day-46.html",
+      "nextDayTarget": "labs/week-10-capstone/day-47/day-47-notes.md"
+    },
+    {
+      "day": 47,
+      "title": "Disaster Recovery Strategies: Backup & Restore vs. Pilot Light vs. Active-Active",
+      "week": 10,
+      "weekSlug": "week-10-capstone",
+      "dayFolder": "day-47",
+      "notesPath": "labs/week-10-capstone/day-47/day-47-notes.md",
+      "htmlPath": "labs/week-10-capstone/day-47/day-47.html",
+      "nextDayTarget": "labs/week-10-capstone/day-48/day-48-notes.md"
+    },
+    {
+      "day": 48,
+      "title": "Threat Modeling & Security Posture Review (STRIDE / AWS Security Hub)",
+      "week": 10,
+      "weekSlug": "week-10-capstone",
+      "dayFolder": "day-48",
+      "notesPath": "labs/week-10-capstone/day-48/day-48-notes.md",
+      "htmlPath": "labs/week-10-capstone/day-48/day-48.html",
+      "nextDayTarget": "labs/week-10-capstone/day-49/day-49-notes.md"
+    },
+    {
+      "day": 49,
+      "title": "Cost Optimization: Compute Savings Plans, Reserved Instances & Right-sizing",
+      "week": 10,
+      "weekSlug": "week-10-capstone",
+      "dayFolder": "day-49",
+      "notesPath": "labs/week-10-capstone/day-49/day-49-notes.md",
+      "htmlPath": "labs/week-10-capstone/day-49/day-49.html",
+      "nextDayTarget": "labs/week-10-capstone/day-50/day-50-notes.md"
+    },
+    {
+      "day": 50,
+      "title": "Final Capstone Defense: Enterprise ERP Multi-AZ Production Architecture",
+      "week": 10,
+      "weekSlug": "week-10-capstone",
+      "dayFolder": "day-50",
+      "notesPath": "labs/week-10-capstone/day-50/day-50-notes.md",
+      "htmlPath": "labs/week-10-capstone/day-50/day-50.html",
+      "nextDayTarget": null
+    }
+  ]
+}
